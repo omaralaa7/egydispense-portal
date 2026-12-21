@@ -1,0 +1,23 @@
+.demo-note { background: #e7f4f2; color: #12514b; text-align: center; padding: 6px 14px; font-size: .9rem; }
+.demo-note button { color: #0b5c56; text-decoration: underline; margin-inline-start: 8px; }
+body.home { background: #12213f; }
+body.home main { max-width: 1040px; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; color: #fff; padding: 40px 24px; }
+.home h1 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.1; margin: 0 0 14px; letter-spacing: -.02em; }
+.home h1 span { font-weight: 400; color: #7fd1c7; }
+.home .lead { font-size: 1.2rem; color: #c9d6e6; max-width: 620px; margin: 0 0 34px; }
+.doors { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
+.door { font: inherit; text-align: start; cursor: pointer; border: 0; border-radius: 16px; padding: 26px 28px; color: #fff; background: #0f766e; display: flex; flex-direction: column; gap: 8px; transition: transform .15s; }
+.door + .door { background: #21375f; }
+.door:hover { transform: translateY(-3px); }
+.door b { font-size: 1.5rem; } .door span { color: #e2efee; } .door i { font-style: normal; font-weight: 600; margin-top: 14px; }
+.home .fine { color: #a9b9ce; margin-top: 26px; font-size: .9rem; }
+.topbar .switch { border: 1px solid #4b6a86; border-radius: 7px; padding: 5px 12px; background: none; color: #fff; font: inherit; cursor: pointer; }
+.topbar .switch:hover { background: #21375f; }
+@media (max-width: 700px) { .doors { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .door { transition: none; } }
+.door + .door + .door { grid-column: 1 / -1; background: #3a2f52; }
+.published button { font: inherit; }
+
+.checklist.tall { max-height: 420px; overflow: auto; } .excel .ready { background: #eef6f5; border-radius: 8px; padding: 10px 12px; margin: 4px 0 0; }
+.picked.scroll-list { max-height: 460px; overflow: auto; }
+body.at-door { background: linear-gradient(160deg, #0b1f3a, #0f766e); min-height: 100vh; } .door-card { text-align: center; padding: 28px; } .door-card form { text-align: start; } .door-card img { border-radius: 14px; } .door-card h1 { margin: 10px 0 4px; } .door-card .fine { font-size: .85rem; margin-bottom: 0; } #no { min-height: 1.5em; margin: 0; }
