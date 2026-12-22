@@ -6,10 +6,16 @@ const app = document.getElementById('app'), stamp = document.currentScript?.data
 const bytes = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)), text = b => btoa(String.fromCharCode(...new Uint8Array(b)));
 const open = async (key, packed) => crypto.subtle.decrypt({ name: 'AES-GCM', iv: packed.slice(0, 12) }, key, packed.slice(12));
 const aes = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+// A phone can keep the old page for a while and mix it with new files (Ziad, 22 Dec: the bar with the speaking buttons was missing).
+// So the page asks which version is online, and opens the new one by itself. The number in the address stops it from trying twice.
+const renew = version => { const here = new URL(location.href); if (!(+version > +stamp) || here.searchParams.get('v') === String(version)) return false; here.searchParams.set('v', version); location.replace(here); return true; };
+const online = async () => { try { return (await (await fetch(`./?now=${Date.now()}`, { cache: 'no-store' })).text()).match(/data-stamp="(\d+)"/)?.[1]; } catch { /* no connection: stay on this version */ } };
+online().then(renew);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !location.hash.startsWith('#/take/')) online().then(v => { if (!location.hash.startsWith('#/take/')) renew(v); }); });
 async function enter({ key, role, college }) {
   window.openFile = async path => { const r = await fetch(`${path}?v=${stamp}`); if (!r.ok) throw new Error(path);
     const plain = await open(await aes(bytes(key)), new Uint8Array(await r.arrayBuffer())); return new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).json(); };
-  window.DEMO = await openFile('data.bin'); window.DEMO_ROLE = role; window.DEMO_COLLEGE = college || '';
+  window.DEMO = await openFile('data.bin'); if (renew(DEMO.stamp)) return; window.DEMO_ROLE = role; window.DEMO_COLLEGE = college || '';
   const s = document.createElement('script'); s.src = `demo.js?v=${stamp}`; document.body.append(s);
 }
 window.signOut = () => { try { sessionStorage.removeItem(KEEP); } catch { /* private window */ } location.hash = ''; location.reload(); };
