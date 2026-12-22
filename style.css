@@ -39,6 +39,10 @@ main { max-width: 1200px; margin: 0 auto; padding: 20px; }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 18px; }
 .card.narrow { max-width: 380px; margin: 60px auto; }
+/* the sign-in page: the green stays still behind the card, also on a phone with the keyboard open */
+html:has(body.at-door) { background: #0b1f3a; } body.at-door { background: none; } body.at-door::before { content: ""; position: fixed; inset: 0; height: 100lvh; z-index: -1; background: linear-gradient(160deg, #0b1f3a, #0f766e); }
+body.at-door main { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; box-sizing: border-box; } .at-door .door-card { width: 100%; box-sizing: border-box; margin: 0 auto; text-align: center; padding: 28px; }
+.door-card form { text-align: start; } .door-card img { border-radius: 14px; } .door-card h1 { margin: 10px 0 4px; font-size: 1.5rem; } .door-card h1 span { color: #0f766e; } .door-card .fine { font-size: .85rem; margin-bottom: 0; } .door-card input { font-size: 16px; }
 .grid2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; }
 .editor { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(360px, 1.3fr); gap: 18px; align-items: start; }
 .editor > .card:first-child:not(.preview) { order: 0; }
@@ -109,7 +113,7 @@ td.ok { color: var(--ok); } td.bad { color: var(--bad); }
 .results li.ok b { color: var(--ok); } .results li.bad b:first-of-type { color: var(--bad); }
 
 /* ---------- exams ---------- */
-.brand span { font-weight: 400; color: #7fd1c7; }
+.brand span { color: #7fd1c7; } .why { border-inline-start: 3px solid var(--line); padding-inline-start: 10px; }
 .good { color: var(--ok); }
 .flash-info { background: #e6f1fb; color: #1a4f80; }
 .pill.live { background: #e0f2fe; color: #075985; } .pill.warn { background: #fdf0d9; color: #8a5200; }

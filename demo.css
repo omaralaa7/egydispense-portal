@@ -20,4 +20,4 @@ body.home main { max-width: 1040px; min-height: 100vh; display: flex; flex-direc
 
 .checklist.tall { max-height: 420px; overflow: auto; } .excel .ready { background: #eef6f5; border-radius: 8px; padding: 10px 12px; margin: 4px 0 0; }
 .picked.scroll-list { max-height: 460px; overflow: auto; }
-body.at-door { background: linear-gradient(160deg, #0b1f3a, #0f766e); min-height: 100vh; } .door-card { text-align: center; padding: 28px; } .door-card form { text-align: start; } .door-card img { border-radius: 14px; } .door-card h1 { margin: 10px 0 4px; } .door-card .fine { font-size: .85rem; margin-bottom: 0; } #no { min-height: 1.5em; margin: 0; }
+#no { min-height: 1.5em; margin: 0; }

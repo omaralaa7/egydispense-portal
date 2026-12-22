@@ -2,7 +2,7 @@
    Everything the visitor does is kept in their own browser. The real portal marks on the server instead. */
 (() => {
 'use strict';
-const KEY = 'egydispense-portal-demo-9', D = window.DEMO, NOW = () => Date.now();
+const KEY = 'egydispense-portal-demo-10', D = window.DEMO, NOW = () => Date.now();
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = document.getElementById('app'), bar = document.getElementById('bar'), side = document.getElementById('side'), moving = document.getElementById('ticker');
 moving.innerHTML = `<b>EGYDISPENSE</b><div><p>${D.facts.map(f => `<span>${f}</span>`).join('')}</p><p aria-hidden="true">${D.facts.map(f => `<span>${f}</span>`).join('')}</p></div>`;
@@ -270,7 +270,7 @@ function take(a) {
     <div class="talk">${lastAsked ? say(lastAsked.ask, 1) + say(lastAsked.reply) : say(p.quote)}</div></section>` : '';
   const last = exam(a.exam).feedback && a.last ? a.answers[a.last] : null;
   const verdict = last ? `<section class="card verdict ${last.score >= 100 ? 'right' : last.score > 0 ? 'part' : 'wrong'}" role="status"><b>${last.score >= 100 ? 'Correct' : last.score > 0 ? `Partly right: ${num(last.score)}%` : 'Wrong'}${last.crit ? ', and this is a critical safety error' : ''}</b><span class="muted">${D.steps[a.last.split('|')[1]][0]}</span>
-    ${last.score < 100 && !a.last.endsWith('history') ? `<p class="pre" dir="auto"><b>The right answer:</b> ${esc(last.expected)}</p>` : ''}${last.why ? `<p dir="auto">${esc(last.why)}</p>` : ''}</section>` : '';
+    ${last.score < 100 && !a.last.endsWith('history') ? `<p class="pre" dir="auto"><b>The right answer:</b> ${esc(last.expected)}</p>` : ''}${last.why ? `<p class="pre why" dir="auto"><b>Why:</b> ${esc(last.why)}</p>` : ''}</section>` : '';
   return `${bar7}<div class="sit ${counter ? 'at-counter' : ''} ${shelf ? 'at-shelf' : ''}">${shelf ? `<div class="told">${verdict}</div>` : ''}${counter}<details class="card patient" ${innerWidth > 800 || step === 'history' ? 'open' : ''}><summary>The patient</summary>
     <p><b>${esc(p.who)}</b><br><span class="muted">${esc(p.weight)}</span></p>${say(p.quote)}
     ${p.rx.length ? `<h3>Prescription</h3><ol class="rx">${p.rx.map(i => `<li><b>${esc(i.name)}</b><br><small>${esc(i.ingredient)}</small><br><span dir="auto">${esc(i.directions)}</span></li>`).join('')}</ol>` : ''}
@@ -294,7 +294,7 @@ function result(a) {
   ${a.plan.map((p, no) => `<section class="card"><div class="head-row"><h2>Case ${no + 1}${open ? ': ' + esc(info(p.case_id).title) : ''}</h2><b>${num(Math.round(caseScore(a, no) * 10) / 10)}%</b></div><ol class="answers">
   ${p.steps.map(st => { const x = a.answers[no + '|' + st];
     return `<li class="${!x ? 'unanswered' : x.score >= 100 ? 'right' : x.score > 0 ? 'part' : 'wrong'}"><div class="head-row"><span class="stage">${D.steps[st][0]}</span><b>${!x ? 'Not answered' : x.score >= 100 ? 'Correct' : x.score > 0 ? `Partly: ${num(x.score)}%` : 'Wrong'}${x && x.crit ? ' · critical safety error' : ''}</b></div>
-    ${x ? `<p dir="auto" class="pre">${esc(x.given)}</p>${open && x.score < 100 ? `<p class="muted pre" dir="auto"><b>${st === 'history' ? 'Essential questions' : 'Correct answer'}:</b> ${esc(x.expected)}</p>` : ''}${open && x.why ? `<p class="muted" dir="auto">${esc(x.why)}</p>` : ''}` : ''}</li>`; }).join('')}</ol></section>`).join('')}`;
+    ${x ? `<p dir="auto" class="pre">${esc(x.given)}</p>${open && x.score < 100 ? `<p class="muted pre" dir="auto"><b>${st === 'history' ? 'Essential questions' : 'Correct answer'}:</b> ${esc(x.expected)}</p>` : ''}${open && x.why ? `<p class="pre why" dir="auto"><b>Why:</b> ${esc(x.why)}</p>` : ''}` : ''}</li>`; }).join('')}</ol></section>`).join('')}`;
 }
 
 function record(s) {
@@ -363,7 +363,7 @@ function frame(taking) {
   if (!S.role) { bar.innerHTML = ''; side.hidden = moving.hidden = true; return; }
   const doc = S.role === 'doctor', [no, step] = (taking && stepNow(taking)) || [0, 'history'];
   bar.innerHTML = (taking ? `<header class="exambar"><div><b>${esc(exam(taking.exam).title)}</b><span>Case ${no + 1} of ${taking.plan.length} · Question ${taking.plan[no].steps.indexOf(step) + 1}</span></div><div class="clock" id="clock" role="timer"></div><button class="btn small" data-act="finish">Finish</button></header>`
-    : `<header class="topbar"><button class="burger" type="button" aria-label="Menu" aria-controls="side">☰</button><a class="brand" href="#/${{ admin: 'admin', student: 'home' }[S.role] || 'courses'}">EGYDISPENSE <span>Portal</span></a>
+    : `<header class="topbar"><button class="burger" type="button" aria-label="Menu" aria-controls="side">☰</button><a class="brand" href="#/${{ admin: 'admin', student: 'home' }[S.role] || 'courses'}">EGY<span>DISPENSE</span></a>
       <div class="who"><span>${doc ? 'Dr. Demo' : S.role === 'admin' ? (MINE ? MINE.replace('Faculty of ', '') + ' office' : 'IT Office') : esc(student(D.me).name)} <small class="role role-${doc ? 'instructor' : S.role}">${MINE ? 'admin' : ROLE[S.role]}</small></span><button class="switch" data-act="out">Log out</button></div></header>`)
     + (taking ? '' : `<div class="demo-note">Demo with invented students.<button class="link" data-act="reset">Start over</button></div>`);
   const page = location.hash.split('/')[1], item = ([to, icon, text]) => `<a href="#/${to}" ${page === to ? 'aria-current="page"' : ''}><i>${icon}</i>${text}</a>`;
@@ -440,13 +440,13 @@ document.addEventListener('change', ev => { if (ev.target.name === 'kind') { con
 document.addEventListener('submit', ev => {
   ev.preventDefault(); const f = new FormData(ev.target);
   if (ev.target.id === 'answer' && stepNow(current())[1] === 'medicine') { const a = current(), [no] = stepNow(a), c = kase(a.plan[no].case_id), part = a.plan[no], order = part.order.medicine, picks = f.getAll('choice').map(Number); if (!picks.length) return alert('Choose a medicine from the shelves first');
-    const chosen = picks.map(i => i < order.length ? c.options.medicine[order[i]] : { ...D.pool[part.stock[i - order.length]], why: 'Not one of the medicines for this patient.' }), good = chosen.filter(o => o.ok), bad = chosen.filter(o => !o.ok), right = c.options.medicine.filter(o => o.ok).map(o => o.text), many = c.need > 1;
+    const chosen = picks.map(i => i < order.length ? c.options.medicine[order[i]] : (p => ({ ...p, why: `${p.text} is not one of the medicines for this patient.` }))(D.pool[part.stock[i - order.length]])), good = chosen.filter(o => o.ok), bad = chosen.filter(o => !o.ok), right = c.options.medicine.filter(o => o.ok).map(o => o.text), many = c.need > 1;
     const score = many ? Math.round(1000 * Math.max(0, Math.min(good.length, c.need) - bad.length) / c.need) / 10 : good.length ? 100 : 0;
     a.answers[no + '|medicine'] = { given: chosen.map(o => o.text).join('\n+ '), expected: !many ? right.join('\nor: ') : right.length === c.need ? right.join('\n+ ') : `${c.need} of these: ${right.join('; ')}`, score, crit: bad.some(o => o.crit),
-      why: many ? [...bad.filter(o => o.why).map(o => `${o.text}: ${o.why}`), ...(score < 100 ? [`This patient needs ${c.need} medicines.`] : [])].join(' ') : chosen[0].why };
+      why: [...(many ? [...(bad.length ? bad : good).map(o => o.why), score < 100 && `This patient needs ${c.need} medicines.`] : [chosen[0].why]), c.treat.medicine].filter(Boolean).join('\n') };
     a.last = no + '|medicine'; advance(a); }
   else if (ev.target.id === 'answer') { const a = current(), [no, step] = stepNow(a), all = kase(a.plan[no].case_id).options[step], o = all[a.plan[no].order[step][+f.get('choice')]];
-    a.answers[no + '|' + step] = { given: o.text, expected: all.filter(x => x.ok).map(x => x.text).join('\nor: '), why: o.why, score: o.ok ? 100 : 0, crit: o.crit && !o.ok }; a.last = no + '|' + step; advance(a); }
+    a.answers[no + '|' + step] = { given: o.text, expected: all.filter(x => x.ok).map(x => x.text).join('\nor: '), why: [o.why, step === 'dose' && kase(a.plan[no].case_id).treat.dose].filter(Boolean).join('\n'), score: o.ok ? 100 : 0, crit: o.crit && !o.ok }; a.last = no + '|' + step; advance(a); }
   const said = t => { save(); flash = t; };
   if (ev.target.classList.contains('excel')) runUpload(ev.target.dataset.kind, f.get('file'));
   if (ev.target.id === 'user-form') { const doctor = f.get('role') === 'doctor', list = doctor ? S.staff : S.students, name = f.get('name').trim(); if (!name) return;

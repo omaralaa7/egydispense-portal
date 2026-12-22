@@ -16,7 +16,7 @@ window.signOut = () => { try { sessionStorage.removeItem(KEEP); } catch { /* pri
 let kept; try { kept = JSON.parse(sessionStorage.getItem(KEEP)); } catch { /* private window */ }
 if (kept) { app.innerHTML = '<p class="muted" role="status">Opening…</p>'; try { return await enter(kept); } catch { try { sessionStorage.removeItem(KEEP); } catch { /* private window */ } } }
 document.body.classList.add('at-door');
-app.innerHTML = `<div class="card narrow door-card"><img src="egydispense-logo.webp" alt="" width="84" height="84"><h1>EGYDISPENSE Portal</h1><p class="muted">Sign in with the email and password you were given.</p>
+app.innerHTML = `<div class="card narrow door-card"><img src="egydispense-logo.webp" alt="" width="84" height="84"><h1>Welcome to EGY<span>DISPENSE</span></h1><p class="muted">Sign in with the email and password you were given.</p>
   <form class="stack" id="door"><label>Email <input type="email" name="email" required autocomplete="username" autofocus></label><label>Password <input type="password" name="password" required autocomplete="current-password"></label>
   <p class="danger" id="no" role="alert"></p><button class="btn primary big">Sign in</button></form><p class="muted fine">This is a demo with invented students. Nothing you do leaves your browser.</p></div>`;
 document.getElementById('door').addEventListener('submit', async ev => {
