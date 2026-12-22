@@ -265,9 +265,9 @@ function take(a) {
   const racks = () => Object.entries(D.signs).map(([area, [ar, en]]) => { const here = goods.filter(x => x.bay === area);
     return here.length ? `<fieldset class="rack ${area}"><legend class="sign"><bdi>${ar}</bdi> <bdi>${esc(en)}</bdi></legend><div class="packs">${here.map(pack).join('')}</div></fieldset>` : ''; }).join('');
   const counter = shelf ? `<section class="scene open-shelf" aria-label="Pharmacy shelves">${D.canopy}<div class="ask-bar"><h1>${question}</h1><span>${several ? 'This patient may need more than one medicine' : 'Pick one medicine from the shelves'}</span></div><div class="racks">${racks()}</div>${c.scene.patient ? `<div class="front" aria-hidden="true">${D.front}${people}</div>` : ''}</section>`
-    : c.scene.patient ? `<section class="scene ${step === 'history' || step === 'counsel' ? 'talking' : ''}" data-speaks="${{ history: 'patient', counsel: 'pharmacist' }[step] || ''}" aria-label="At the pharmacy counter">
+    : c.scene.patient ? `<section class="scene ${step === 'history' ? 'first' : ''} ${step === 'history' || step === 'counsel' ? 'talking' : ''}" data-speaks="${{ history: 'patient', counsel: 'pharmacist' }[step] || ''}" aria-label="At the pharmacy counter">
     <div class="stagebox">${D.room}${people}</div>
-    <div class="talk">${lastAsked ? say(lastAsked.ask, 1) + say(lastAsked.reply) : say(p.quote)}</div></section>` : '';
+    <div class="talk" data-patient="${esc(lastAsked ? lastAsked.reply : p.quote)}" data-pharmacist="${esc(lastAsked ? lastAsked.ask : D.greeting)}">${lastAsked ? say(lastAsked.ask, 1) + say(lastAsked.reply) : say(p.quote)}</div></section>` : '';
   const last = exam(a.exam).feedback && a.last ? a.answers[a.last] : null;
   const verdict = last ? `<section class="card verdict ${last.score >= 100 ? 'right' : last.score > 0 ? 'part' : 'wrong'}" role="status"><b>${last.score >= 100 ? 'Correct' : last.score > 0 ? `Partly right: ${num(last.score)}%` : 'Wrong'}${last.crit ? ', and this is a critical safety error' : ''}</b><span class="muted">${D.steps[a.last.split('|')[1]][0]}</span>
     ${last.score < 100 && !a.last.endsWith('history') ? `<p class="pre" dir="auto"><b>The right answer:</b> ${esc(last.expected)}</p>` : ''}${last.why ? `<p class="pre why" dir="auto"><b>Why:</b> ${esc(last.why)}</p>` : ''}</section>` : '';
@@ -406,6 +406,7 @@ function draw() {
   else html = courses();
   frame(taking);
   app.innerHTML = (flash ? `<div class="flash flash-${wrong ? 'error' : 'ok'}" role="status">${esc(flash)}</div>` : '') + html; flash = ''; wrong = false;
+  if (taking) sceneStarts();
   if (taking) { const tick = () => { const s = Math.max(0, Math.ceil((taking.deadline - NOW()) / 1000)), c = document.getElementById('clock');
     c.textContent = dur(s * 1000); c.classList.toggle('low', s <= 60); if (!s) { finish(taking, 'timed_out'); go('#/result/' + taking.id); } }; tick(); timer = setInterval(tick, 500); }
 }
