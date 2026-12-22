@@ -146,7 +146,7 @@ legend { font-weight: 600; padding: 0 6px; }
 .bubble.me { background: #12213f; color: #fff; border-radius: 2px 12px 12px 12px; }
 /* The pharmacy, as in Ziad's app. Everything inside is measured in --u, so it shrinks as one picture and is never cropped. */
 .scene { margin-bottom: 18px; border-radius: var(--radius); overflow: hidden; background: #0b1f3a; border: 1px solid #0b1f3a; }
-.stagebox { --u: calc(100cqw / 794); container-type: inline-size; position: relative; aspect-ratio: 794 / 500; overflow: hidden; user-select: none; }
+.stagebox { --u: calc(100cqw / 794); container-type: inline-size; position: relative; aspect-ratio: 794 / 560; overflow: hidden; user-select: none; }
 .room { position: absolute; inset: 0; background: linear-gradient(#e2e8f0, #f8fafc 18%, #f1f5f9 72%, #cbd5e1); font-size: calc(9 * var(--u)); line-height: 1.15; color: #0b1f3a; }
 .room i { font-style: normal; }
 .canopy { display: flex; align-items: center; gap: calc(8 * var(--u)); height: calc(34 * var(--u)); padding: 0 calc(12 * var(--u)); color: #fff; font-size: calc(12 * var(--u)); background: linear-gradient(90deg, #0b1f3a, #0f766e 50%, #0b1f3a); border-bottom: calc(3 * var(--u)) solid #26c6da; }
@@ -154,7 +154,7 @@ legend { font-weight: 600; padding: 0 6px; }
 .speaks { padding: calc(3 * var(--u)) calc(9 * var(--u)); border: 1px solid #ffffff4d; border-radius: 99px; background: #ffffff24; font-weight: 700; font-size: calc(11 * var(--u)); white-space: nowrap; }
 [data-speaks=patient] .speaks.patient, [data-speaks=pharmacist] .speaks.pharmacist { background: #0b8a60; }
 .cross { display: grid; place-items: center; flex: none; width: calc(20 * var(--u)); height: calc(20 * var(--u)); border-radius: calc(5 * var(--u)); background: #10b981; color: #fff; font-weight: 900; font-size: calc(15 * var(--u)); }
-.wall { position: absolute; inset: calc(42 * var(--u)) calc(10 * var(--u)) auto; height: calc(276 * var(--u)); display: grid; gap: calc(6 * var(--u)); grid-template: "oral creams injections fridge" 1fr "oral sachets inhalers fridge" 1fr / 1.35fr 1fr 1fr .62fr; }
+.wall { position: absolute; inset: calc(42 * var(--u)) calc(10 * var(--u)) auto; height: calc(318 * var(--u)); display: grid; gap: calc(6 * var(--u)); grid-template: "oral creams injections fridge" 1fr "oral sachets inhalers fridge" 1fr / 1.35fr 1fr 1fr .62fr; }
 .bay { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: calc(3 * var(--u)) calc(5 * var(--u)); background: linear-gradient(#fffbeb, #fff 30%, #f8fafc); border: calc(2 * var(--u)) solid #94a3b8; border-top: calc(4 * var(--u)) solid #0d8a92; border-radius: calc(6 * var(--u)) calc(6 * var(--u)) 0 0; }
 .bay.oral { grid-area: oral; } .bay.creams { grid-area: creams; } .bay.injections { grid-area: injections; } .bay.sachets { grid-area: sachets; } .bay.inhalers { grid-area: inhalers; }
 .bay.fridge { grid-area: fridge; background: linear-gradient(#e0f2fe, #bae6fd); border-color: #0284c7 #475569 #475569; }
@@ -171,6 +171,7 @@ legend { font-weight: 600; padding: 0 6px; }
 .pos { width: calc(96 * var(--u)); height: calc(54 * var(--u)); margin-left: auto; padding: calc(6 * var(--u)); background: #1e293b; border: calc(3 * var(--u)) solid #475569; border-bottom-width: calc(8 * var(--u)); border-radius: calc(5 * var(--u)); color: #5eead4; font-size: calc(8 * var(--u)); }
 .pos i { display: block; height: calc(4 * var(--u)); margin-top: calc(5 * var(--u)); width: 80%; background: #10b981; } .pos i + i { width: 60%; background: #38bdf8; }
 .face { position: absolute; margin: 0; display: flex; flex-direction: column; align-items: center; } .face img { display: block; height: calc(150 * var(--u)); width: auto; }
+.stagebox .face figcaption { display: none; } /* the tags hid the medicines; the bar on top shows who speaks */ .stagebox .pharmacist img { height: calc(108 * var(--u)); } .stagebox .patient img { height: calc(190 * var(--u)); }
 .face.pharmacist { z-index: 1; right: 19%; bottom: calc(96 * var(--u)); } .face.patient { z-index: 4; left: 5%; bottom: 0; } .face.patient img { height: calc(188 * var(--u)); }
 .face figcaption { margin-bottom: calc(3 * var(--u)); padding: calc(2 * var(--u)) calc(9 * var(--u)); border: 1px solid #ffffff80; border-radius: 99px; background: #1e3a8a; color: #fff; font-weight: 700; font-size: calc(11 * var(--u)); white-space: nowrap; } .face.patient figcaption { background: #0f766e; }
 .step { position: absolute; z-index: 3; right: 5%; bottom: calc(46 * var(--u)); padding: calc(5 * var(--u)) calc(10 * var(--u)); border: 1px solid #ffffff40; border-radius: calc(6 * var(--u)); background: #1c3350; color: #e2e8f0; font-weight: 700; font-size: calc(11 * var(--u)); }
@@ -212,16 +213,21 @@ legend { font-weight: 600; padding: 0 6px; }
 .shelf { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .pre { white-space: pre-line; }
 .answers { padding: 0; list-style: none; } .answers li { border-left: 4px solid var(--line); padding: 6px 14px; margin-bottom: 12px; } .answers p { margin: 4px 0; }
+.answers summary { cursor: pointer; list-style: none; padding: 6px 0; margin: 0; flex-wrap: nowrap; } .answers summary b { text-align: end; } .answers summary::-webkit-details-marker { display: none; } .answers summary b { margin-inline-start: auto; } .answers summary::after { content: "▾"; font-size: 1.2rem; color: var(--muted); transition: transform .15s; } .answers details[open] summary::after { transform: rotate(180deg); }
+.after { display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 0 24px; } .after form { margin: 0; } @media (max-width: 800px) { .after > * { flex: 1 1 100%; } .after .btn { width: 100%; box-sizing: border-box; text-align: center; padding: 14px; } }
 .answers .right { border-color: var(--ok); } .answers .part { border-color: #d9930d; } .answers .wrong { border-color: var(--bad); }
 .keys .right { font-weight: 500; }
 td.row { border-bottom: 1px solid var(--line); } td.row form { margin: 0; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #5bc0b5; outline-offset: 1px; }
 @media (max-width: 800px) {
-  .stagebox { --u: calc(100cqw / 500); aspect-ratio: 500 / 452; } .wall { height: calc(236 * var(--u)); grid-template: "oral creams fridge" 1fr "oral inhalers fridge" 1fr / 1fr 1fr .5fr; }
-  .bay.injections, .bay.sachets, .oral .ledge:last-child, .speaks, .bay .sign bdi + bdi { display: none; } .canopy { justify-content: space-between; } .sign { font-size: calc(11 * var(--u)); }
-  .box small { font-size: calc(8.5 * var(--u)); } .fridge .box small { display: none; } .counter { padding-left: 29%; } .counter small { font-size: calc(7 * var(--u)); } .counter .cross { display: none; } .props { left: 38%; }
-  .face.pharmacist { right: 24%; } .step { bottom: calc(30 * var(--u)); }
-  .at-counter { grid-template: "scene" "patient" "work" / minmax(0, 1fr); } .scene:not(.talking) .talk { display: none; }
+  /* The whole pharmacy on a phone too, as in Ziad's app: every shelf, taller, edge to edge, and the people below the shelves. */
+  .stagebox { --u: calc(100cqw / 520); aspect-ratio: 520 / 800; } .stagebox .canopy { flex-wrap: wrap; gap: calc(5 * var(--u)) calc(8 * var(--u)); height: calc(62 * var(--u)); padding: calc(6 * var(--u)) calc(10 * var(--u)); box-sizing: border-box; font-size: calc(14 * var(--u)); } .stagebox .canopy b { flex: 1 1 80%; } .open-shelf .speaks { display: none; }
+  .wall { inset: calc(68 * var(--u)) calc(4 * var(--u)) auto; height: calc(530 * var(--u)); gap: calc(4 * var(--u)); grid-template: "oral creams injections fridge" 1fr "oral sachets inhalers fridge" 1fr / 1.12fr 1fr 1fr .52fr; }
+  .bay { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); grid-template-rows: auto; gap: calc(3 * var(--u)); padding: calc(3 * var(--u)); } .bay.fridge { grid-template-columns: 1fr; } .bay .sign { grid-column: 1 / -1; flex-direction: column; align-items: center; gap: 0; font-size: calc(9.5 * var(--u)); } .bay .sign bdi + bdi { font-size: calc(7.6 * var(--u)); }
+  .ledge { display: contents; } .box { padding: calc(1 * var(--u)); border-bottom: calc(4 * var(--u)) solid #64748b; } .box small { white-space: normal; line-height: 1.1; font-size: calc(10 * var(--u)); } .fridge .box small { font-size: calc(8.5 * var(--u)); }
+  .counter { padding-left: 33%; font-size: calc(14 * var(--u)); } .counter small { font-size: calc(7 * var(--u)); } .counter .cross { display: none; } .props { left: 36%; } .open-shelf .counter { padding-left: 29%; }
+  .face.pharmacist { right: 22%; } .step { bottom: calc(30 * var(--u)); } main:has(.at-counter) { padding-inline: 6px; }
+  .at-counter { grid-template: "work" "scene" "patient" / minmax(0, 1fr); } .at-counter:has(.scene[data-speaks=patient]) { grid-template: "scene" "patient" "work" / minmax(0, 1fr); } /* first the pharmacy; from then on the question first */ .scene:not(.talking) .talk { display: none; }
   .at-counter.at-shelf { grid-template: "told" "scene" "work" "patient" / minmax(0, 1fr); } .open-shelf { --u: .8px; } .open-shelf .front { --u: .5px; } .open-shelf .counter small { display: none; }
   .open-shelf .canopy { font-size: 11px; } .racks { padding: 6px; gap: 6px; grid-template: "oral creams" auto "oral injections" auto "oral sachets" auto "fridge inhalers" 1fr / 1fr 1fr; } .rack { padding: 4px 4px 10px; } .rack .sign { font-size: .66rem; }
   .packs, .oral .packs, .fridge .packs { grid-template-columns: 1fr 1fr; gap: 12px 4px; } .pack { padding: 5px 2px 4px; } .pack img, .pack .plain { height: 52px; } .pack b, .pack span:not(.plain) { font-size: .74rem; } .pack small { font-size: .62rem; } .ask-bar span { font-size: .85rem; }

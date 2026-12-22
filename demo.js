@@ -284,6 +284,14 @@ function take(a) {
     <button class="btn primary big">Confirm answer</button> <small class="muted">You can't change it after this.</small></form>`}</section></div></div>`;
 }
 
+// The next case in the order of the simulation page: same disease and level first, then the next level, disease and category.
+function caseAfter(id) {
+  const levels = Object.keys(D.minutes), all = Object.keys(D.index).map(info).filter(c => c.ready).sort((a, b) => a.cat - b.cat || a.dis - b.dis || levels.indexOf(a.difficulty) - levels.indexOf(b.difficulty) || a.title.localeCompare(b.title, 'en', { numeric: true }));
+  return all[(all.findIndex(c => c.id === id) + 1) % all.length].id;
+}
+const after = (a, e) => `<nav class="after" aria-label="What next">${e.kind === 'practice' ? `<button class="btn big primary" data-act="simulate" data-id="${caseAfter(e.cases[0])}">Next case</button><button class="btn big" data-act="simulate" data-id="${e.cases[0]}">Try this case again</button>`
+  : isOpen(e) && mineOf(e).length < e.attempts ? `<a class="btn big primary" href="#/exam/${e.id}">Try again</a>` : ''}<a class="btn big" href="#/home">Exit</a></nav>`;
+
 function result(a) {
   const e = exam(a.exam), doc = S.role === 'doctor', open = doc || e.feedback, s = student(a.student), ok = a.end && passed(a);
   return `${e.kind === 'practice' ? (doc ? crumb('#/student/' + s.id, s.name) : crumb('#/sim', 'Clinical simulation')) : crumb('#/exam/' + e.id, e.title)}<div class="card">${doc ? `<h1><a href="#/student/${s.id}">${esc(s.name)}</a> <small class="muted">${s.no}</small></h1>` : `<h1>${e.kind === 'exam' ? 'Exam finished' : 'Finished'}</h1><p class="published">Your doctor already has this mark, your times and every answer. To see it, log out and sign in as the doctor on this device.</p>`}
@@ -291,10 +299,10 @@ function result(a) {
   <div><dt>Entered</dt><dd>${clockOf(a.start)}</dd></div><div><dt>Finished</dt><dd>${clockOf(a.end)}</dd></div><div><dt>Time taken</dt><dd>${dur((a.end || NOW()) - a.start)}</dd></div><div><dt>Status</dt><dd>${status(a)}</dd></div></dl>
   ${a.crit ? '<p class="danger">A critical safety error means it isn\'t passed, whatever the mark.</p>' : ''}
   ${open ? '' : '<p class="muted">The correct answers appear here after the exam closes. To see what the doctor sees now, log out and sign in as the doctor on this device.</p>'}</div>
-  ${a.plan.map((p, no) => `<section class="card"><div class="head-row"><h2>Case ${no + 1}${open ? ': ' + esc(info(p.case_id).title) : ''}</h2><b>${num(Math.round(caseScore(a, no) * 10) / 10)}%</b></div><ol class="answers">
+  ${a.plan.map((p, no) => `<section class="card"><div class="head-row"><h2>Case ${no + 1}${open ? ': ' + esc(info(p.case_id).title) : ''}</h2><b>${num(Math.round(caseScore(a, no) * 10) / 10)}%</b></div><p class="muted">Press a line to open the answer${open ? ' and its explanation' : ''}.</p><ol class="answers">
   ${p.steps.map(st => { const x = a.answers[no + '|' + st];
-    return `<li class="${!x ? 'unanswered' : x.score >= 100 ? 'right' : x.score > 0 ? 'part' : 'wrong'}"><div class="head-row"><span class="stage">${D.steps[st][0]}</span><b>${!x ? 'Not answered' : x.score >= 100 ? 'Correct' : x.score > 0 ? `Partly: ${num(x.score)}%` : 'Wrong'}${x && x.crit ? ' · critical safety error' : ''}</b></div>
-    ${x ? `<p dir="auto" class="pre">${esc(x.given)}</p>${open && x.score < 100 ? `<p class="muted pre" dir="auto"><b>${st === 'history' ? 'Essential questions' : 'Correct answer'}:</b> ${esc(x.expected)}</p>` : ''}${open && x.why ? `<p class="pre why" dir="auto"><b>Why:</b> ${esc(x.why)}</p>` : ''}` : ''}</li>`; }).join('')}</ol></section>`).join('')}`;
+    return `<li class="${!x ? 'unanswered' : x.score >= 100 ? 'right' : x.score > 0 ? 'part' : 'wrong'}"><details ${doc ? 'open' : ''}><summary class="head-row"><span class="stage">${D.steps[st][0]}</span><b>${!x ? 'Not answered' : x.score >= 100 ? 'Correct' : x.score > 0 ? `Partly: ${num(x.score)}%` : 'Wrong'}${x && x.crit ? ' · critical safety error' : ''}</b></summary>
+    ${x ? `<p dir="auto" class="pre">${esc(x.given)}</p>${open && x.score < 100 ? `<p class="muted pre" dir="auto"><b>${st === 'history' ? 'Essential questions' : 'Correct answer'}:</b> ${esc(x.expected)}</p>` : ''}${open && x.why ? `<p class="pre why" dir="auto"><b>Why:</b> ${esc(x.why)}</p>` : ''}` : '<p class="muted">You did not answer this one.</p>'}</details></li>`; }).join('')}</ol></section>`).join('')}${doc ? '' : after(a, e)}`;
 }
 
 function record(s) {
