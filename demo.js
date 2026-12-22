@@ -2,7 +2,7 @@
    Everything the visitor does is kept in their own browser. The real portal marks on the server instead. */
 (() => {
 'use strict';
-const KEY = 'egydispense-portal-demo-8', D = window.DEMO, NOW = () => Date.now();
+const KEY = 'egydispense-portal-demo-9', D = window.DEMO, NOW = () => Date.now();
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = document.getElementById('app'), bar = document.getElementById('bar'), side = document.getElementById('side'), moving = document.getElementById('ticker');
 moving.innerHTML = `<b>EGYDISPENSE</b><div><p>${D.facts.map(f => `<span>${f}</span>`).join('')}</p><p aria-hidden="true">${D.facts.map(f => `<span>${f}</span>`).join('')}</p></div>`;
@@ -14,7 +14,7 @@ function fresh() {
   return { role: null, exams: D.exams.map(e => ({ ...e, opens: at(e.opens), closes: at(e.closes) })),
     attempts: D.attempts.map(a => ({ ...a, start: at(a.start), deadline: at(a.deadline), end: at(a.end) })),
     logins: Object.fromEntries(D.students.map(s => [s.id, at(s.login)])),
-    students: D.students.map((s, i) => ({ ...s, email: `s${i}@example.com` })), staff: [{ id: 1, name: 'Dr. Demo', email: 'demo@example.com' }, { id: 2, name: 'Dr. Heba Samir', email: 'heba@example.com' }],
+    students: D.students.map((s, i) => ({ ...s, email: `s${i}@example.com` })), staff: [{ id: 1, name: 'Dr. Demo', email: 'demo@example.com', faculty: 'Faculty of Pharmacy' }, { id: 2, name: 'Dr. Heba Samir', email: 'heba@example.com', faculty: 'Faculty of Medicine' }, { id: 3, name: 'Dr. Rania Fouad', email: 'rania@example.com', faculty: 'Faculty of Nursing' }],
     courses: D.courses.map(c => ({ ...c, students: [...c.students], staff: [...c.staff] })) };
 }
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch { /* private window */ }
@@ -67,6 +67,10 @@ function start(e) {
 const course = id => S.courses.find(c => c.id === +id), courseOf = e => course(e.course);
 const audience = e => { const c = courseOf(e), g = c.groups.find(x => x.id === e.group); return g ? g.members : c.students; };
 const forWhom = e => courseOf(e).groups.find(g => g.id === e.group)?.name || 'Everyone';
+// An admin of one college runs its courses and students. Doctors are shared by all colleges. An admin without a college runs everything.
+const MINE = window.DEMO_ROLE === 'admin' ? window.DEMO_COLLEGE : '', runs = c => !MINE || c.faculty === MINE, myCourses = () => S.courses.filter(runs);
+const myStudent = s => !MINE || s.faculty === MINE || (!s.faculty && !S.courses.some(c => c.students.includes(s.id))) || myCourses().some(c => c.students.includes(s.id));
+const settle = c => { for (const i of c.students) { const s = student(i); s.faculty ||= c.faculty; } };
 const teaches = c => S.role === 'doctor' && c.staff.includes(1);
 const seen = e => teaches(courseOf(e)) || (e.published && audience(e).includes(D.me));
 const toCourse = e => crumb('#/course/' + e.course, courseOf(e).code);
@@ -116,22 +120,23 @@ function courses() {
 
 const ROLE = { doctor: 'doctor', student: 'student', admin: 'admin / IT support' };
 function admin() {
-  return `<h1>Admin / IT support</h1><p class="lead">You decide who gets in and what they can reach. Doctors see only their own courses, and students only what was published to them.</p>
-  <div class="stats"><div><b>${S.courses.length}</b><span>courses</span></div><div><b>${S.staff.length}</b><span>faculty members</span></div><div><b>${S.students.length.toLocaleString('en')}</b><span>students</span></div></div>
-  <section class="card" id="colleges"><h2>Colleges</h2><p class="muted">Everyone has one account. A doctor who teaches in two colleges counts once in each of them.</p><div class="scroll-x"><table><tr><th>College</th><th>Courses</th><th>Faculty members</th><th>Students</th></tr>
-  ${byCollege(S.courses).map(([college, list]) => `<tr><td><b>${esc(college)}</b></td><td>${list.length}</td><td>${people(list, 'staff')}</td><td>${people(list, 'students').toLocaleString('en')}</td></tr>`).join('')}</table></div></section>
+  const all = myCourses(), pupils = S.students.filter(myStudent), doctors = MINE ? S.staff.filter(d => d.faculty === MINE || all.some(c => c.staff.includes(d.id))) : S.staff;
+  return `<h1>${MINE ? 'Admin · ' + esc(MINE) : 'Admin / IT support'}</h1><p class="lead">${MINE ? 'You run the courses and students of your college. Doctors are shared: you can add any doctor of any college to your courses.' : 'You decide who gets in and what they can reach. Doctors see only their own courses, and students only what was published to them.'}</p>
+  <div class="stats"><div><b>${all.length}</b><span>courses</span></div><div><b>${doctors.length}</b><span>faculty members</span></div><div><b>${pupils.length.toLocaleString('en')}</b><span>students</span></div></div>
+  ${MINE ? '' : `<section class="card" id="colleges"><h2>Colleges</h2><p class="muted">Everyone has one account. A doctor who teaches in two colleges counts once in each of them.</p><div class="scroll-x"><table><tr><th>College</th><th>Courses</th><th>Faculty members</th><th>Students</th></tr>
+  ${byCollege(S.courses).map(([college, list]) => `<tr><td><b>${esc(college)}</b></td><td>${list.length}</td><td>${people(list, 'staff')}</td><td>${people(list, 'students').toLocaleString('en')}</td></tr>`).join('')}</table></div></section>`}
   <div class="grid2"><section class="card"><h2>Courses</h2><div class="scroll-x"><table><tr><th>Course</th><th>Faculty members</th><th>Students</th><th></th></tr>
-  ${S.courses.map(c => `<tr><td><b>${esc(c.title)}</b><br><small class="muted">${esc(c.code)} · ${esc(c.faculty)}</small></td><td class="count"><b>${c.staff.length}</b><small class="muted">${c.staff.map(i => esc(S.staff.find(d => d.id === i).name)).join(', ')}</small></td><td class="count"><b>${c.students.length.toLocaleString('en')}</b>${c.groups.length ? `<small class="muted">${c.groups.length} group${c.groups.length === 1 ? '' : 's'}</small>` : ''}</td><td><a class="btn small" href="#/assign/${c.id}">Assign people</a></td></tr>`).join('')}</table></div>
-  <h3>Open a new course</h3><form id="course-form" class="stack"><label>Title <input name="title" required maxlength="80" placeholder="e.g. Clinical Nursing"></label><div class="pair"><label>Code <input name="code" required maxlength="20" placeholder="e.g. NUR 201"></label><label>College <input name="faculty" required maxlength="60" placeholder="e.g. Faculty of Nursing" list="college-names"></label><datalist id="college-names">${COLLEGES.map(k => `<option>${k}</option>`).join('')}</datalist></div><button class="btn primary">Open course</button></form></section>
+  ${all.map(c => `<tr><td><b>${esc(c.title)}</b><br><small class="muted">${esc(c.code)} · ${esc(c.faculty)}</small></td><td class="count"><b>${c.staff.length}</b><small class="muted">${c.staff.map(i => esc(S.staff.find(d => d.id === i).name)).join(', ')}</small></td><td class="count"><b>${c.students.length.toLocaleString('en')}</b>${c.groups.length ? `<small class="muted">${c.groups.length} group${c.groups.length === 1 ? '' : 's'}</small>` : ''}</td><td><a class="btn small" href="#/assign/${c.id}">Assign people</a></td></tr>`).join('')}</table></div>
+  <h3>Open a new course</h3><form id="course-form" class="stack"><label>Title <input name="title" required maxlength="80" placeholder="e.g. Clinical Nursing"></label><div class="pair"><label>Code <input name="code" required maxlength="20" placeholder="e.g. NUR 201"></label><label>College <input name="faculty" ${MINE ? `value="${esc(MINE)}" readonly` : ''} required maxlength="60" placeholder="e.g. Faculty of Nursing" list="college-names"></label><datalist id="college-names">${COLLEGES.map(k => `<option>${k}</option>`).join('')}</datalist></div><button class="btn primary">Open course</button></form></section>
   <section class="card"><h2>Add an account</h2><form id="user-form" class="stack"><label>Name <input name="name" required maxlength="60"></label><label>Role <select name="role"><option value="student">Student</option><option value="doctor">Doctor</option></select></label><button class="btn primary">Create account</button></form>
   <p class="muted">The real portal also asks for an email and password.</p>
-  <h3>Faculty members (${S.staff.length})</h3><p>${S.staff.map(d => esc(d.name)).join(', ')}</p><h3>Students (${S.students.length})</h3><p>${S.students.slice(0, 30).map(s => esc(s.name)).join(', ')}${S.students.length > 30 ? ` and ${(S.students.length - 30).toLocaleString('en')} more` : ''}</p></section></div>
+  <h3>Doctors of all colleges (${S.staff.length})</h3><ul id="doctors">${S.staff.map(d => `<li>${esc(d.name)} <small class="muted">${esc(d.faculty || '')}</small></li>`).join('')}</ul><h3>Students (${pupils.length.toLocaleString('en')})</h3><p>${pupils.slice(0, 30).map(s => esc(s.name)).join(', ')}${pupils.length > 30 ? ` and ${(pupils.length - 30).toLocaleString('en')} more` : ''}</p></section></div>
   <section class="card" id="upload"><h2>Upload from Excel</h2><p class="muted">For hundreds of people at once. Download the template, fill it, and upload it. If any row is wrong, nothing is saved and you see which rows to fix.</p>
   <div class="grid2">${excelBox('accounts', '1. Create accounts', 'Students and doctors. You can also put them in courses in the same file. In the real portal you then get an Excel file with their passwords.', 'Create the accounts', '1000-students', '1,000 invented students')}
   ${excelBox('assign', '2. Assign to courses', 'People who already have accounts: university number or email, course code, and group. One file can cover many courses.', 'Assign them', '100-to-pharm-401', '100 of those 1,000 students into PHARM 401')}</div></section>`;
 }
 const excelBox = (kind, title, text, button, sample, what) => `<form class="stack excel" data-kind="${kind}"><h3>${title}</h3><p>${text}</p><a href="files/${kind}-template.xlsx" download>Download the template</a>
-  <input type="file" name="file" accept=".xlsx" required aria-label="${title}"><button class="btn primary">${button}</button><p class="ready">To try it now: <button type="button" class="link" data-act="sample" data-kind="${kind}" data-file="${sample}">use a ready file</button> with ${what} (<a href="files/${sample}.xlsx" download>see the file</a>).</p></form>`;
+  <input type="file" name="file" accept=".xlsx" required aria-label="${title}"><button class="btn primary">${button}</button><p class="ready" ${kind === 'assign' && !myCourses().some(c => c.code === 'PHARM 401') ? 'hidden' : ''}>To try it now: <button type="button" class="link" data-act="sample" data-kind="${kind}" data-file="${sample}">use a ready file</button> with ${what} (<a href="files/${sample}.xlsx" download>see the file</a>).</p></form>`;
 
 // ---------- Excel upload: the same columns and checks as app/people.py ----------
 async function readExcel(buffer) {
@@ -165,10 +170,10 @@ async function upload(kind, file) {
     if (accounts) { const name = get('name'), email = get('email').toLowerCase(), no = get('university number'), role = get('role').toLowerCase() || 'student', doctor = role === 'doctor' || role === 'instructor'; x = who.get(email);
       problem = !name ? 'no name' : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? `"${get('email')}" is not an email` : !doctor && role !== 'student' ? 'the role must be student or doctor' : inFile.has(email) ? 'this email is in the file twice'
         : x && x.doctor !== doctor ? `${email} already has another kind of account` : no && numbers.has(no) && numbers.get(no) !== x ? `number ${no} belongs to someone else` : '';
-      if (!problem) { inFile.add(email); if (x) old++; else { x = { p: { id: ++id, name, no, email }, doctor }; fresh.push(x); } if (no) numbers.set(no, x); } }
+      if (!problem) { inFile.add(email); if (x) old++; else { x = { p: { id: ++id, name, no, email, faculty: MINE }, doctor }; fresh.push(x); } if (no) numbers.set(no, x); } }
     else { const key = get(KEY1); x = who.get(key.toLowerCase()) || numbers.get(key); problem = !key ? 'no university number or email' : !x ? `nobody has the number or email ${key}` : !get('course code') ? 'no course code' : ''; }
     const codes = get('course code').split(';').map(s => s.trim()).filter(Boolean), found = codes.map(c => S.courses.find(k => code(k.code) === code(c))), group = get('group');
-    if (!problem) problem = found.includes(undefined) ? `there is no course ${codes[found.indexOf(undefined)]}` : group && x.doctor ? 'only students can be in a group' : group && new Set(found).size !== 1 ? 'a group needs exactly one course code' : '';
+    if (!problem) problem = found.includes(undefined) ? `there is no course ${codes[found.indexOf(undefined)]}` : found.some(c => !runs(c)) ? `${found.find(c => !runs(c)).code} belongs to another college` : found.length && !x.doctor && !myStudent(x.p) ? `${x.p.name} is a student of another college` : group && x.doctor ? 'only students can be in a group' : group && new Set(found).size !== 1 ? 'a group needs exactly one course code' : '';
     if (problem) bad.push(`row ${n}: ${problem}`); else for (const c of new Set(found)) places.push([x, c, group]);
   }
   if (bad.length) throw new Error('Nothing was saved. Fix these rows and upload the file again: ' + bad.slice(0, 8).join('; ') + (bad.length > 8 ? `; and ${bad.length - 8} more` : ''));
@@ -178,6 +183,7 @@ async function upload(kind, file) {
     if (list.includes(x.p.id)) done['already there']++; else { list.push(x.p.id); done[x.doctor ? 'doctors assigned' : 'students enrolled']++; }
     if (group) { let g = c.groups.find(k => k.name.toLowerCase() === group.toLowerCase()); if (!g) { g = { id: Math.max(0, ...S.courses.flatMap(k => k.groups.map(y => y.id))) + 1, name: group, members: [] }; c.groups.push(g); done['new groups']++; }
       if (!g.members.includes(x.p.id)) g.members.push(x.p.id); } }
+  new Set(places.map(([, c]) => c)).forEach(settle);
   return 'Done: ' + Object.entries(done).filter(([, n]) => n).map(([t, n]) => `${n.toLocaleString('en')} ${t}`).join(', ');
 }
 async function runUpload(kind, file) {
@@ -185,8 +191,8 @@ async function runUpload(kind, file) {
   draw(); scrollTo(0, 0);
 }
 function assign(c) {
-  const list = (name, people, inside) => `<section class="card"><h2>${name === 'staff' ? 'Doctors' : 'Students'} (${inside.length} in this course)</h2>${people.length > 15 ? `<input type="search" class="filter" data-list="pick-${name}" placeholder="Search by name or number" aria-label="Search">` : ''}<ul class="checklist tall" id="pick-${name}">${people.map(p => `<li><label><input type="checkbox" name="${name}" value="${p.id}" ${inside.includes(p.id) ? 'checked' : ''}> ${esc(p.name)} ${p.no ? `<small class="muted">${esc(p.no)}</small>` : ''}</label></li>`).join('')}</ul></section>`;
-  return `${crumb('#/admin', 'Admin')}<h1><span class="code">${esc(c.code)}</span> ${esc(c.title)}</h1><p class="lead">Tick who teaches this course and who studies it. For many people at once, <a href="#/admin">upload an Excel file</a>.</p><form id="assign-form"><input type="hidden" name="course" value="${c.id}"><div class="grid2">${list('staff', S.staff, c.staff)}${list('students', S.students, c.students)}</div><button class="btn primary big">Save</button></form>`;
+  const list = (name, people, inside) => `<section class="card"><h2>${name === 'staff' ? 'Doctors' : 'Students'} (${inside.length} in this course)</h2>${people.length > 15 ? `<input type="search" class="filter" data-list="pick-${name}" placeholder="Search by name or number" aria-label="Search">` : ''}<ul class="checklist tall" id="pick-${name}">${people.map(p => `<li><label><input type="checkbox" name="${name}" value="${p.id}" ${inside.includes(p.id) ? 'checked' : ''}> ${esc(p.name)} <small class="muted">${esc(p.no || p.faculty || '')}</small></label></li>`).join('')}</ul></section>`;
+  return `${crumb('#/admin', 'Admin')}<h1><span class="code">${esc(c.code)}</span> ${esc(c.title)}</h1><p class="lead">Tick who teaches this course and who studies it. For many people at once, <a href="#/admin">upload an Excel file</a>.</p><form id="assign-form"><input type="hidden" name="course" value="${c.id}"><div class="grid2">${list('staff', S.staff, c.staff)}${list('students', S.students.filter(myStudent), c.students)}</div><button class="btn primary big">Save</button></form>`;
 }
 
 function coursePage(c) {
@@ -358,7 +364,7 @@ function frame(taking) {
   const doc = S.role === 'doctor', [no, step] = (taking && stepNow(taking)) || [0, 'history'];
   bar.innerHTML = (taking ? `<header class="exambar"><div><b>${esc(exam(taking.exam).title)}</b><span>Case ${no + 1} of ${taking.plan.length} · Question ${taking.plan[no].steps.indexOf(step) + 1}</span></div><div class="clock" id="clock" role="timer"></div><button class="btn small" data-act="finish">Finish</button></header>`
     : `<header class="topbar"><button class="burger" type="button" aria-label="Menu" aria-controls="side">☰</button><a class="brand" href="#/${{ admin: 'admin', student: 'home' }[S.role] || 'courses'}">EGYDISPENSE <span>Portal</span></a>
-      <div class="who"><span>${doc ? 'Dr. Demo' : S.role === 'admin' ? 'IT Office' : esc(student(D.me).name)} <small class="role role-${doc ? 'instructor' : S.role}">${ROLE[S.role]}</small></span><button class="switch" data-act="out">Log out</button></div></header>`)
+      <div class="who"><span>${doc ? 'Dr. Demo' : S.role === 'admin' ? (MINE ? MINE.replace('Faculty of ', '') + ' office' : 'IT Office') : esc(student(D.me).name)} <small class="role role-${doc ? 'instructor' : S.role}">${MINE ? 'admin' : ROLE[S.role]}</small></span><button class="switch" data-act="out">Log out</button></div></header>`)
     + (taking ? '' : `<div class="demo-note">Demo with invented students.<button class="link" data-act="reset">Start over</button></div>`);
   const page = location.hash.split('/')[1], item = ([to, icon, text]) => `<a href="#/${to}" ${page === to ? 'aria-current="page"' : ''}><i>${icon}</i>${text}</a>`;
   side.hidden = !!taking; moving.hidden = !!taking || S.role !== 'student';
@@ -378,7 +384,7 @@ function draw() {
   else if (page === 'about') html = D.about;
   else if (S.role === 'student' && page === 'progress') html = progress();
   else if (S.role === 'student' && (!page || page === 'home')) html = studentHome();
-  else if (S.role === 'admin') html = page === 'assign' && course(id) ? assign(course(id)) : admin();
+  else if (S.role === 'admin') html = page === 'assign' && course(id) && runs(course(id)) ? assign(course(id)) : admin();
   else if (page === 'exam' && e && seen(e)) html = doc ? dashboard(e) : startPage(e);
   else if (page === 'take' && a && !doc && a.student === D.me) { html = take(a); if (!html) return; taking = a; }
   else if (page === 'result' && a && (teaches(courseOf(exam(a.exam))) || (S.role === 'student' && a.student === D.me && a.end))) html = result(a);
@@ -444,9 +450,9 @@ document.addEventListener('submit', ev => {
   const said = t => { save(); flash = t; };
   if (ev.target.classList.contains('excel')) runUpload(ev.target.dataset.kind, f.get('file'));
   if (ev.target.id === 'user-form') { const doctor = f.get('role') === 'doctor', list = doctor ? S.staff : S.students, name = f.get('name').trim(); if (!name) return;
-    const id = Math.max(...S.staff.map(x => x.id), ...S.students.map(x => x.id)) + 1; list.push(doctor ? { id, name } : { id, name, no: '2023' + (900 + S.students.length) }); said(`Account created for ${name}. Now assign them to a course.`); draw(); scrollTo(0, 0); }
-  if (ev.target.id === 'course-form') { const c = { id: Math.max(...S.courses.map(x => x.id)) + 1, code: f.get('code').trim(), title: f.get('title').trim(), faculty: collegeName(f.get('faculty')), students: [], groups: [], staff: [] }; S.courses.push(c); said('Course opened. Choose its people.'); go('#/assign/' + c.id); scrollTo(0, 0); }
-  if (ev.target.id === 'assign-form') { const c = course(f.get('course')); c.staff = f.getAll('staff').map(Number); c.students = f.getAll('students').map(Number);
+    const id = Math.max(...S.staff.map(x => x.id), ...S.students.map(x => x.id)) + 1; list.push(doctor ? { id, name, faculty: MINE } : { id, name, no: '2023' + (900 + S.students.length), faculty: MINE }); said(`Account created for ${name}. Now assign them to a course.`); draw(); scrollTo(0, 0); }
+  if (ev.target.id === 'course-form') { const c = { id: Math.max(...S.courses.map(x => x.id)) + 1, code: f.get('code').trim(), title: f.get('title').trim(), faculty: MINE || collegeName(f.get('faculty')), students: [], groups: [], staff: [] }; S.courses.push(c); said('Course opened. Choose its people.'); go('#/assign/' + c.id); scrollTo(0, 0); }
+  if (ev.target.id === 'assign-form') { const c = course(f.get('course')); if (!runs(c)) return; c.staff = f.getAll('staff').map(Number); c.students = f.getAll('students').map(Number); settle(c);
     c.groups = c.groups.map(g => ({ ...g, members: g.members.filter(i => c.students.includes(i)) })); said(`Saved. ${c.title} now has ${c.staff.length} doctor${c.staff.length === 1 ? '' : 's'} and ${c.students.length} students.`); go('#/admin'); scrollTo(0, 0); }
   if (ev.target.id === 'exam-form') {
     const opens = +new Date(f.get('opens')), closes = +new Date(f.get('closes')), count = +f.get('count');
