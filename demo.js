@@ -418,7 +418,7 @@ function suggest() {
   f.elements.minutes.value = each.reduce((a, b) => a + b, 0);
 }
 const current = () => attempt(location.hash.split('/')[2]);
-function advance(a) { save(); if (!stepNow(a)) { finish(a, 'submitted'); go('#/result/' + a.id); } else draw(); scrollTo(0, 0); }
+function advance(a) { save(); scrollTo(0, 0); if (!stepNow(a)) { finish(a, 'submitted'); go('#/result/' + a.id); } else draw(); }  // draw() then goes to the question on a phone
 
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]');

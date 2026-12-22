@@ -17,5 +17,10 @@
   }
   document.addEventListener('click', ev => { const b = ev.target.closest('.scene [data-speak]'); if (b) speak(b.closest('.scene'), b.dataset.speak); });
   // When a page opens with somebody talking, that person moves at once.
-  window.sceneStarts = () => { const s = document.querySelector('.scene.talking[data-speaks]'); if (s && s.dataset.speaks) speak(s, s.dataset.speaks, false); };
+  window.sceneStarts = () => {
+    // On a phone the pharmacy fills the screen, so after the first page go to the answer's result and the next question under it.
+    const work = innerWidth <= 800 && document.querySelector('.at-counter:not(.at-shelf) .scene:not(.first)') && document.querySelector('.work');
+    if (work) work.scrollIntoView({ block: 'start' }); else if (document.querySelector('.at-shelf')) scrollTo(0, 0);
+    const s = document.querySelector('.scene.talking[data-speaks]'); if (s && s.dataset.speaks) speak(s, s.dataset.speaks, false);
+  };
 })();
