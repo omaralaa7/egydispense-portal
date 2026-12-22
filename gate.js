@@ -24,7 +24,7 @@ if (kept) { app.innerHTML = '<p class="muted" role="status">Opening…</p>'; try
 document.body.classList.add('at-door');
 app.innerHTML = `<div class="card narrow door-card"><img src="egydispense-logo.webp" alt="" width="84" height="84"><h1>Welcome to EGY<span>DISPENSE</span></h1><p class="muted">Sign in with the email and password you were given.</p>
   <form class="stack" id="door"><label>Email <input type="email" name="email" required autocomplete="username" autofocus></label><label>Password <input type="password" name="password" required autocomplete="current-password"></label>
-  <p class="danger" id="no" role="alert"></p><button class="btn primary big">Sign in</button></form><p class="muted fine">This is a demo with invented students. Nothing you do leaves your browser.</p></div>`;
+  <p class="danger" id="no" role="alert"></p><button class="btn primary big">Sign in</button></form><p class="muted fine">This is a demo with invented students. Nothing you do leaves your browser.</p><p class="made-by">Platform by <b>Omar Alaa</b><span>EGYDISPENSE app by <b>Ziad Elsharkawy</b></span><span>Supervised by <b>Dr. Amira Kassem</b></span><span>Under the patronage of the Innovation and Entrepreneurship Sector</span><img src="sector-logo.webp" alt="Damanhour University, Innovation and Entrepreneurship Sector" width="800" height="305" loading="lazy"></p></div>`;
 document.getElementById('door').addEventListener('submit', async ev => {
   ev.preventDefault(); const f = new FormData(ev.target), b = ev.target.querySelector('button'), no = document.getElementById('no'), email = f.get('email').trim().toLowerCase();
   b.disabled = true; b.textContent = 'Signing in…'; no.textContent = '';
