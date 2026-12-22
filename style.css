@@ -90,6 +90,7 @@ td.ok { color: var(--ok); } td.bad { color: var(--bad); }
 .instructions { background: #fff8e1; border: 1px solid #f3e2a9; padding: 10px 14px; border-radius: 8px; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.college { margin: 22px 0 10px; font-size: 1.1rem; }
 .tile { display: flex; flex-direction: column; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; color: var(--ink); }
 .tile:hover { border-color: var(--brand); text-decoration: none; box-shadow: 0 2px 10px rgba(31, 94, 255, .08); }
 .tile .code { align-self: flex-start; }

@@ -2,7 +2,7 @@
    Everything the visitor does is kept in their own browser. The real portal marks on the server instead. */
 (() => {
 'use strict';
-const KEY = 'egydispense-portal-demo-7', D = window.DEMO, NOW = () => Date.now();
+const KEY = 'egydispense-portal-demo-8', D = window.DEMO, NOW = () => Date.now();
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = document.getElementById('app'), bar = document.getElementById('bar'), side = document.getElementById('side'), moving = document.getElementById('ticker');
 moving.innerHTML = `<b>EGYDISPENSE</b><div><p>${D.facts.map(f => `<span>${f}</span>`).join('')}</p><p aria-hidden="true">${D.facts.map(f => `<span>${f}</span>`).join('')}</p></div>`;
@@ -15,7 +15,7 @@ function fresh() {
     attempts: D.attempts.map(a => ({ ...a, start: at(a.start), deadline: at(a.deadline), end: at(a.end) })),
     logins: Object.fromEntries(D.students.map(s => [s.id, at(s.login)])),
     students: D.students.map((s, i) => ({ ...s, email: `s${i}@example.com` })), staff: [{ id: 1, name: 'Dr. Demo', email: 'demo@example.com' }, { id: 2, name: 'Dr. Heba Samir', email: 'heba@example.com' }],
-    courses: D.courses.map(c => ({ ...c, students: [...c.students], staff: [1] })) };
+    courses: D.courses.map(c => ({ ...c, students: [...c.students], staff: [...c.staff] })) };
 }
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch { /* private window */ }
 if (!S || !S.exams) S = fresh();
@@ -104,19 +104,25 @@ function progress() {
   <section class="card"><h2>What you did</h2>${mine.length ? `<ul class="todo">${mine.map(a => `<li>${kind(exam(a.exam))}<div><b>${esc(exam(a.exam).title)}</b><small>${when(a.start)}${a.end ? ` · ${num(a.percent)}% · ${passed(a) ? 'Pass' : 'Fail'}` : ''}</small></div><a class="btn small" href="#/${a.end ? 'result' : 'take'}/${a.id}">${a.end ? 'Answers' : 'Continue'}</a></li>`).join('')}</ul>` : '<p>Nothing yet. <a href="#/sim">Start a simulation</a></p>'}</section>`;
 }
 
+const COLLEGES = ['Faculty of Pharmacy', 'Faculty of Nursing', 'Faculty of Medicine'], shortCollege = s => s.toLowerCase().trim().replace(/\s+/g, ' ').replace(/^(faculty|college) of /, '');
+const collegeName = s => [...S.courses.map(c => c.faculty), ...COLLEGES].find(k => shortCollege(k) === shortCollege(s)) || s.trim();  // "nursing" is Faculty of Nursing
+const byCollege = list => Object.entries(list.reduce((all, c) => { (all[c.faculty] ||= []).push(c); return all; }, {})).sort(([a], [b]) => a.localeCompare(b));
+const people = (list, who) => new Set(list.flatMap(c => c[who])).size;
 function courses() {
   const doc = S.role === 'doctor', mine = S.courses.filter(c => doc ? teaches(c) : c.students.includes(D.me));
   return `<h1>My courses</h1>${doc ? '<p class="lead">Every course you teach, in one place. Open one to publish to its students.</p>' : todo()}
-  <div class="tiles">${mine.map(c => `<a class="tile" href="#/course/${c.id}"><span class="code">${esc(c.code)}</span><b>${esc(c.title)}</b><small>${esc(c.faculty)}</small><small class="muted">${doc ? `${c.students.length} students · ${c.groups.length ? c.groups.length + ' groups · ' : ''}` : ''}${activities().filter(e => e.course === c.id && seen(e) && isOpen(e)).length} open now</small></a>`).join('')}</div>`;
+  ${byCollege(mine).map(([college, list], i, all) => `${all.length > 1 ? `<h2 class="college">${esc(college)}</h2>` : ''}<div class="tiles">${list.map(c => `<a class="tile" href="#/course/${c.id}"><span class="code">${esc(c.code)}</span><b>${esc(c.title)}</b><small>${esc(c.faculty)}</small><small class="muted">${doc ? `${c.students.length} students · ${c.groups.length ? c.groups.length + ' groups · ' : ''}` : ''}${activities().filter(e => e.course === c.id && seen(e) && isOpen(e)).length} open now</small></a>`).join('')}</div>`).join('')}`;
 }
 
 const ROLE = { doctor: 'doctor', student: 'student', admin: 'admin / IT support' };
 function admin() {
   return `<h1>Admin / IT support</h1><p class="lead">You decide who gets in and what they can reach. Doctors see only their own courses, and students only what was published to them.</p>
   <div class="stats"><div><b>${S.courses.length}</b><span>courses</span></div><div><b>${S.staff.length}</b><span>faculty members</span></div><div><b>${S.students.length.toLocaleString('en')}</b><span>students</span></div></div>
+  <section class="card" id="colleges"><h2>Colleges</h2><p class="muted">Everyone has one account. A doctor who teaches in two colleges counts once in each of them.</p><div class="scroll-x"><table><tr><th>College</th><th>Courses</th><th>Faculty members</th><th>Students</th></tr>
+  ${byCollege(S.courses).map(([college, list]) => `<tr><td><b>${esc(college)}</b></td><td>${list.length}</td><td>${people(list, 'staff')}</td><td>${people(list, 'students').toLocaleString('en')}</td></tr>`).join('')}</table></div></section>
   <div class="grid2"><section class="card"><h2>Courses</h2><div class="scroll-x"><table><tr><th>Course</th><th>Faculty members</th><th>Students</th><th></th></tr>
   ${S.courses.map(c => `<tr><td><b>${esc(c.title)}</b><br><small class="muted">${esc(c.code)} · ${esc(c.faculty)}</small></td><td class="count"><b>${c.staff.length}</b><small class="muted">${c.staff.map(i => esc(S.staff.find(d => d.id === i).name)).join(', ')}</small></td><td class="count"><b>${c.students.length.toLocaleString('en')}</b>${c.groups.length ? `<small class="muted">${c.groups.length} group${c.groups.length === 1 ? '' : 's'}</small>` : ''}</td><td><a class="btn small" href="#/assign/${c.id}">Assign people</a></td></tr>`).join('')}</table></div>
-  <h3>Open a new course</h3><form id="course-form" class="stack"><label>Title <input name="title" required maxlength="80" placeholder="e.g. Clinical Nursing"></label><div class="pair"><label>Code <input name="code" required maxlength="20" placeholder="e.g. NUR 201"></label><label>Faculty <input name="faculty" required maxlength="60" placeholder="e.g. Faculty of Nursing"></label></div><button class="btn primary">Open course</button></form></section>
+  <h3>Open a new course</h3><form id="course-form" class="stack"><label>Title <input name="title" required maxlength="80" placeholder="e.g. Clinical Nursing"></label><div class="pair"><label>Code <input name="code" required maxlength="20" placeholder="e.g. NUR 201"></label><label>College <input name="faculty" required maxlength="60" placeholder="e.g. Faculty of Nursing" list="college-names"></label><datalist id="college-names">${COLLEGES.map(k => `<option>${k}</option>`).join('')}</datalist></div><button class="btn primary">Open course</button></form></section>
   <section class="card"><h2>Add an account</h2><form id="user-form" class="stack"><label>Name <input name="name" required maxlength="60"></label><label>Role <select name="role"><option value="student">Student</option><option value="doctor">Doctor</option></select></label><button class="btn primary">Create account</button></form>
   <p class="muted">The real portal also asks for an email and password.</p>
   <h3>Faculty members (${S.staff.length})</h3><p>${S.staff.map(d => esc(d.name)).join(', ')}</p><h3>Students (${S.students.length})</h3><p>${S.students.slice(0, 30).map(s => esc(s.name)).join(', ')}${S.students.length > 30 ? ` and ${(S.students.length - 30).toLocaleString('en')} more` : ''}</p></section></div>
@@ -439,7 +445,7 @@ document.addEventListener('submit', ev => {
   if (ev.target.classList.contains('excel')) runUpload(ev.target.dataset.kind, f.get('file'));
   if (ev.target.id === 'user-form') { const doctor = f.get('role') === 'doctor', list = doctor ? S.staff : S.students, name = f.get('name').trim(); if (!name) return;
     const id = Math.max(...S.staff.map(x => x.id), ...S.students.map(x => x.id)) + 1; list.push(doctor ? { id, name } : { id, name, no: '2023' + (900 + S.students.length) }); said(`Account created for ${name}. Now assign them to a course.`); draw(); scrollTo(0, 0); }
-  if (ev.target.id === 'course-form') { const c = { id: Math.max(...S.courses.map(x => x.id)) + 1, code: f.get('code').trim(), title: f.get('title').trim(), faculty: f.get('faculty').trim(), students: [], groups: [], staff: [] }; S.courses.push(c); said('Course opened. Choose its people.'); go('#/assign/' + c.id); scrollTo(0, 0); }
+  if (ev.target.id === 'course-form') { const c = { id: Math.max(...S.courses.map(x => x.id)) + 1, code: f.get('code').trim(), title: f.get('title').trim(), faculty: collegeName(f.get('faculty')), students: [], groups: [], staff: [] }; S.courses.push(c); said('Course opened. Choose its people.'); go('#/assign/' + c.id); scrollTo(0, 0); }
   if (ev.target.id === 'assign-form') { const c = course(f.get('course')); c.staff = f.getAll('staff').map(Number); c.students = f.getAll('students').map(Number);
     c.groups = c.groups.map(g => ({ ...g, members: g.members.filter(i => c.students.includes(i)) })); said(`Saved. ${c.title} now has ${c.staff.length} doctor${c.staff.length === 1 ? '' : 's'} and ${c.students.length} students.`); go('#/admin'); scrollTo(0, 0); }
   if (ev.target.id === 'exam-form') {
