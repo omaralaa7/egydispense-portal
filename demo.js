@@ -2,7 +2,7 @@
    Everything the visitor does is kept in their own browser. The real portal marks on the server instead. */
 (() => {
 'use strict';
-const KEY = 'egydispense-portal-demo-10', D = window.DEMO, NOW = () => Date.now();
+const KEY = 'egydispense-portal-demo-11', D = window.DEMO, NOW = () => Date.now();
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = document.getElementById('app'), bar = document.getElementById('bar'), side = document.getElementById('side'), moving = document.getElementById('ticker');
 moving.innerHTML = `<b>EGYDISPENSE</b><div><p>${D.facts.map(f => `<span>${f}</span>`).join('')}</p><p aria-hidden="true">${D.facts.map(f => `<span>${f}</span>`).join('')}</p></div>`;
@@ -15,11 +15,13 @@ function fresh() {
     attempts: D.attempts.map(a => ({ ...a, start: at(a.start), deadline: at(a.deadline), end: at(a.end) })),
     logins: Object.fromEntries(D.students.map(s => [s.id, at(s.login)])),
     students: D.students.map((s, i) => ({ ...s, email: `s${i}@example.com` })), staff: [{ id: 1, name: 'Dr. Demo', email: 'demo@example.com', faculty: 'Faculty of Pharmacy' }, { id: 2, name: 'Dr. Heba Samir', email: 'heba@example.com', faculty: 'Faculty of Medicine' }, { id: 3, name: 'Dr. Rania Fouad', email: 'rania@example.com', faculty: 'Faculty of Nursing' }],
-    courses: D.courses.map(c => ({ ...c, students: [...c.students], staff: [...c.staff] })) };
+    courses: D.courses.map(c => ({ ...c, students: [...c.students], staff: [...c.staff], devices: [...c.devices] })),
+    tasks: D.tasks.map(t => ({ ...t })), answers: D.answers.map(x => ({ ...x, at: at(x.at) })) };
 }
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch { /* private window */ }
 if (!S || !S.exams) S = fresh();
 const NURSE = window.DEMO_ROLE === 'student' && window.DEMO_COLLEGE === 'Faculty of Nursing'; if (NURSE) D.me = D.nurse;
+const NURSING = NURSE || (window.DEMO_ROLE === 'doctor' && window.DEMO_COLLEGE === 'Faculty of Nursing'), DOCTOR = NURSING ? 3 : 1;  // the nursing accounts see nothing of the pharmacy cases
 S.role = window.DEMO_ROLE;  // from the account that signed in, never from what was saved
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* private window */ } };
 const exam = id => S.exams.find(e => e.id === +id), attempt = id => S.attempts.find(a => a.id === +id);
@@ -72,7 +74,7 @@ const forWhom = e => courseOf(e).groups.find(g => g.id === e.group)?.name || 'Ev
 const MINE = window.DEMO_ROLE === 'admin' ? window.DEMO_COLLEGE : '', runs = c => !MINE || c.faculty === MINE, myCourses = () => S.courses.filter(runs);
 const myStudent = s => !MINE || s.faculty === MINE || (!s.faculty && !S.courses.some(c => c.students.includes(s.id))) || myCourses().some(c => c.students.includes(s.id));
 const settle = c => { for (const i of c.students) { const s = student(i); s.faculty ||= c.faculty; } };
-const teaches = c => S.role === 'doctor' && c.staff.includes(1);
+const teaches = c => S.role === 'doctor' && c.staff.includes(DOCTOR);
 const seen = e => teaches(courseOf(e)) || (e.published && audience(e).includes(D.me));
 const toCourse = e => crumb('#/course/' + e.course, courseOf(e).code);
 const KINDS = { training: 'Training', assignment: 'Assignment', exam: 'Practical exam' };
@@ -115,7 +117,7 @@ const byCollege = list => Object.entries(list.reduce((all, c) => { (all[c.facult
 const people = (list, who) => new Set(list.flatMap(c => c[who])).size;
 function courses() {
   const doc = S.role === 'doctor', mine = S.courses.filter(c => doc ? teaches(c) : c.students.includes(D.me));
-  return `<h1>My courses</h1>${doc ? '<p class="lead">Every course you teach, in one place. Open one to publish to its students.</p>' : `${NURSE && usesMonitor() ? monitorCard() : ''}${todo()}`}
+  return `<h1>My courses</h1>${doc ? '<p class="lead">Every course you teach, in one place. Open one to publish to its students.</p>' : `${myDevices()}${NURSE ? '' : todo()}${S.courses.filter(member).map(taskList).join('')}`}
   ${byCollege(mine).map(([college, list], i, all) => `${all.length > 1 ? `<h2 class="college">${esc(college)}</h2>` : ''}<div class="tiles">${list.map(c => `<a class="tile" href="#/course/${c.id}"><span class="code">${esc(c.code)}</span><b>${esc(c.title)}</b><small>${esc(c.faculty)}</small><small class="muted">${doc ? `${c.students.length} students · ${c.groups.length ? c.groups.length + ' groups · ' : ''}` : ''}${activities().filter(e => e.course === c.id && seen(e) && isOpen(e)).length} open now</small></a>`).join('')}</div>`).join('')}`;
 }
 
@@ -196,26 +198,90 @@ function assign(c) {
   return `${crumb('#/admin', 'Admin')}<h1><span class="code">${esc(c.code)}</span> ${esc(c.title)}</h1><p class="lead">Tick who teaches this course and who studies it. For many people at once, <a href="#/admin">upload an Excel file</a>.</p><form id="assign-form"><input type="hidden" name="course" value="${c.id}"><div class="grid2">${list('staff', S.staff, c.staff)}${list('students', S.students.filter(myStudent), c.students)}</div><button class="btn primary big">Save</button></form>`;
 }
 
-// Nursovolt, made by Noureldin Elkohoky, who owns it. demo/monitor/ is Noureldin's own version without the phone number and photo: never edit it here, new versions come from Noureldin.
-const usesMonitor = () => S.courses.some(c => c.id === D.monitor && (teaches(c) || (S.role === 'student' && c.students.includes(D.me))));
-const TRIAL = 'Trial version: the rhythms, numbers and alarms are still being reviewed. For practice only.';
-const monitorCard = () => `<section class="card monitor-card" id="monitor-card"><div><h2>Patient monitor <span class="pill warn">Trial</span></h2><p>Nursovolt: a bedside monitor with ECG, SpO2, breathing, ETCO2, blood pressure, temperature and alarms.</p><p class="muted">${TRIAL}</p><small>Developed by <b>Noureldin Elkohoky</b></small></div><a class="btn primary" href="#/monitor">Open the monitor</a></section>`;
-const monitorPage = () => `${crumb('#/course/' + D.monitor, course(D.monitor).code)}<div class="head-row"><h1>Patient monitor <span class="pill warn">Trial</span></h1><a class="btn" href="monitor/index.html" target="_blank" rel="noopener">Open in a new tab</a></div><p class="muted">${TRIAL} Don't type real patient data.</p>
-  <iframe class="monitor" src="monitor/index.html" title="Nursovolt patient monitor" sandbox="allow-scripts allow-same-origin allow-modals allow-downloads" allow="autoplay; fullscreen"></iframe><p class="muted">Nursovolt is developed and owned by <b>Noureldin Elkohoky</b>.</p>`;
+// ---------- devices: the same list, tasks and marks as the portal (app/devices.py, course.html, activity.html) ----------
+// Nursovolt was made by Noureldin Elkohoky, who owns it. Its files are never edited here: new versions come from Noureldin.
+const device = slug => D.devices.find(d => d.slug === slug), member = c => S.role === 'student' && c.students.includes(D.me);
+const hasDevice = (c, slug) => device(slug) && (teaches(c) || (member(c) && c.devices.includes(slug)));
+const task = id => S.tasks.find(t => t.id === +id), seesTask = t => teaches(course(t.course)) || (t.published && member(course(t.course)));
+const worth = t => t.questions.reduce((n, q) => n + q.points, 0), answersOf = (t, i) => S.answers.filter(x => x.task === t.id && x.student === i);
+const bestScore = (t, i) => { const all = answersOf(t, i); return all.length ? Math.max(...all.map(x => x.score)) : null; };
+const right = (q, given) => { given = given.trim(); if (!given) return false; if (q.type === 'text') return given.toLowerCase() === q.correct.trim().toLowerCase();
+  const g = Number(given.replace(',', '.')), c = Number(q.correct), t = q.tolerance.trim(); return Math.abs(g - c) <= (!t ? 1e-9 : t.endsWith('%') ? Math.abs(c) * parseFloat(t) / 100 : Math.abs(parseFloat(t))) + 1e-12; };
+const trial = d => d.notice ? '<span class="pill warn">Trial</span>' : '';
+const deviceRow = (c, d, on) => `<li class="device ${on ? 'on' : ''}"><div><b>${esc(d.name)}</b> ${trial(d)}<p>${esc(d.description)}</p>${d.notice ? `<p class="muted">${esc(d.notice)}</p>` : ''}<small class="muted">Developed by ${esc(d.author)}</small></div>
+  <div class="row">${on ? `<a class="btn ${teaches(c) ? '' : 'primary'}" href="#/device/${c.id}/${d.slug}">Open</a>` : ''}${teaches(c) ? `<a class="btn" href="#/newtask/${c.id}/${d.slug}">+ Task</a><button class="btn ${on ? 'danger' : 'primary'}" data-act="device" data-id="${c.id}" data-slug="${d.slug}">${on ? 'Remove' : 'Add'}</button>` : ''}</div></li>`;
+function deviceList(c) {
+  const doc = teaches(c), mine = d => d.colleges.includes(c.faculty), on = d => c.devices.includes(d.slug), more = D.devices.filter(d => !on(d) && !mine(d));
+  if (!doc && !c.devices.length) return '';
+  return `<section class="card" id="devices"><h2>Devices</h2>${doc ? '<p class="muted">Add what your students should see in this course, and remove it at any time. Make a task to ask questions about a device.</p>' : ''}
+  <ul class="devices">${D.devices.filter(d => on(d) || (doc && mine(d))).map(d => deviceRow(c, d, on(d))).join('')}</ul>
+  ${doc ? `<details><summary>More devices in the library</summary><ul class="devices">${more.map(d => deviceRow(c, d, false)).join('') || '<li class="muted">Nothing more yet</li>'}</ul></details>` : ''}</section>`;
+}
+function taskList(c) {
+  const doc = teaches(c), list = S.tasks.filter(t => t.course === c.id && seesTask(t)); if (!list.length && !doc) return '';
+  return `<section class="card" id="device-tasks"><h2>Device tasks</h2><div class="scroll-x"><table><tr><th>Task</th><th>Device</th>${doc ? '<th>Status</th><th>Answers</th>' : '<th>Your best score</th>'}</tr>
+  ${list.map(t => { const b = bestScore(t, D.me); return `<tr><td><a href="#/task/${t.id}">${esc(t.title)}</a></td><td>${esc(device(t.device).name)}</td>${doc ? `<td>${t.published ? '<span class="pill ok">published</span>' : '<span class="pill">draft</span>'}</td><td>${S.answers.filter(x => x.task === t.id).length}</td>` : `<td>${b === null ? '<span class="muted">not answered</span>' : `${num(b)} / ${num(worth(t))}`}</td>`}</tr>`; }).join('') || '<tr><td colspan="4" class="muted">No device tasks yet</td></tr>'}</table></div></section>`;
+}
+const RIGHTS = 'allow-scripts allow-same-origin allow-modals allow-downloads';
+const deviceFrame = d => `<iframe data-device="${d.slug}" sandbox="${RIGHTS}" allow="autoplay; fullscreen" title="${esc(d.name)}"></iframe>`;
+const deviceBox = (d, more) => `<div class="card preview">${deviceFrame(d)}<p class="muted small">Developed by <b>${esc(d.author)}</b></p></div>${more}`;
+const newTab = (c, d) => `<a class="btn" href="#/device/${c.id}/${d.slug}/full" target="_blank" rel="opener">Open in a new tab</a>`;  // our own address: a colleague who gets this link must sign in
+function devicePage(c, d, full) {
+  if (full) return `<div class="device-page"><header><a href="#/device/${c.id}/${d.slug}">← ${esc(c.code)}</a><b>${esc(d.name)}</b><small>${d.notice ? 'Trial · ' : ''}Developed by ${esc(d.author)}</small></header>${deviceFrame(d)}</div>`;
+  return `${crumb('#/course/' + c.id, c.code)}<div class="head-row"><h1>${esc(d.name)}</h1>${newTab(c, d)}</div>${d.notice ? `<p class="muted">${esc(d.notice)}</p>` : ''}<div class="${d.wide ? 'wide-device' : ''}">${deviceBox(d, '')}</div>`;
+}
+function taskPage(t) {
+  const c = course(t.course), d = device(t.device), doc = teaches(c), mine = answersOf(t, D.me), last = mine[mine.length - 1], left = t.attempts ? t.attempts - mine.length : 1, unit = q => esc(q.unit);
+  const box = doc ? `<h2>Questions</h2><ol>${t.questions.map(q => `<li>${esc(q.prompt)} <small class="muted">→ answer: ${esc(q.correct)} ${unit(q)}${q.tolerance ? ' ±' + esc(q.tolerance) : ''} · ${num(q.points)} pt</small></li>`).join('')}</ol>`
+    : `${left > 0 ? `<h2>Your answer</h2><form id="task-answer" class="stack"><input type="hidden" name="task" value="${t.id}">${t.questions.map((q, i) => `<label>${i + 1}. ${esc(q.prompt)}<span class="answer"><input name="q${i}" ${q.type === 'number' ? 'inputmode="decimal"' : ''} required autocomplete="off">${q.unit ? `<span>${unit(q)}</span>` : ''}</span></label>`).join('')}<button class="btn primary">Submit</button>${t.attempts ? `<small class="muted">${left} attempt${left === 1 ? '' : 's'} left</small>` : ''}</form>` : '<p class="muted">You have used all your attempts.</p>'}
+      ${last ? `<h3>Last attempt: ${num(last.score)} / ${num(worth(t))}</h3><ol class="results">${t.questions.map((q, i) => `<li class="${last.ok[i] ? 'ok' : 'bad'}">${esc(q.prompt)}<br>You: <b>${esc(last.given[i]) || '—'}</b> ${unit(q)} ${last.ok[i] ? '✔' : '✘'}${last.ok[i] ? '' : ` · correct: <b>${esc(q.correct)}</b> ${unit(q)}`}</li>`).join('')}</ol>` : ''}`;
+  const all = S.answers.filter(x => x.task === t.id).sort((a, b) => b.at - a.at);
+  return `${crumb('#/course/' + c.id, c.code)}<div class="head-row"><h1>${esc(t.title)}</h1>${doc ? `<button class="btn danger small" data-act="task-delete" data-id="${t.id}">Delete task</button>` : ''}</div>${t.instructions ? `<p class="instructions">${esc(t.instructions)}</p>` : ''}${d.notice ? `<p class="muted">${esc(d.notice)}</p>` : ''}
+  <div class="${d.wide ? 'wide-device' : 'editor'}">${deviceBox(d, `<div class="card">${box}</div>`)}</div>
+  ${doc ? `<section class="card"><h2>Submissions (${all.length})</h2><div class="scroll-x"><table><tr><th>Student</th><th>When</th><th>Score</th>${t.questions.map((q, i) => `<th>Q${i + 1}</th>`).join('')}</tr>${all.map(x => `<tr><td><a href="#/student/${x.student}">${esc(student(x.student).name)}</a></td><td>${when(x.at)}</td><td><b>${num(x.score)}</b> / ${num(worth(t))}</td>${x.given.map((g, i) => `<td class="${x.ok[i] ? 'ok' : 'bad'}">${esc(g) || '—'}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="9" class="muted">No submissions yet</td></tr>'}</table></div></section>` : ''}`;
+}
+const questionRow = (q = { prompt: '', type: 'number', correct: '', tolerance: '', unit: '', points: 1 }) => `<tr class="qrow"><td><textarea name="q_prompt" rows="2" aria-label="Question" placeholder="e.g. What is the heart rate?">${esc(q.prompt)}</textarea></td><td><select name="q_type" aria-label="Type"><option value="number" ${q.type === 'number' ? 'selected' : ''}>number</option><option value="text" ${q.type === 'text' ? 'selected' : ''}>text</option></select></td>
+  <td><input name="q_correct" value="${esc(q.correct)}" size="10" aria-label="Correct answer"></td><td><input name="q_tolerance" value="${esc(q.tolerance)}" size="6" placeholder="1 or 2%" aria-label="Tolerance"></td><td><input name="q_unit" value="${esc(q.unit)}" size="5" aria-label="Unit"></td><td><input name="q_points" value="${num(q.points)}" size="3" aria-label="Points"></td><td><button type="button" class="link danger" data-act="q-remove" aria-label="Remove question">✕</button></td></tr>`;
+const newTask = (c, d) => `${crumb('#/course/' + c.id, c.code)}<h1>New task: ${esc(d.name)}</h1><form id="task-form"><input type="hidden" name="course" value="${c.id}"><input type="hidden" name="device" value="${d.slug}">
+  <section class="card stack"><label>Title <input name="title" required maxlength="120" value="${esc(d.name)} task"></label><label>Instructions for students <textarea name="instructions" rows="2"></textarea></label><label>Attempts allowed (0 = unlimited, as practice) <input type="number" name="attempts" min="0" max="50" value="1"></label></section>
+  <section class="card"><h2>Questions</h2><p class="muted">Tolerance: blank = exact, 1 = ±1, 2% = ±2 %. The platform marks the answers by itself.</p><div class="scroll-x"><table class="qtable"><thead><tr><th>Question</th><th>Type</th><th>Correct answer</th><th>Tolerance</th><th>Unit</th><th>Points</th><th></th></tr></thead><tbody id="qbody">${d.questions.map(questionRow).join('') || questionRow()}</tbody></table></div><button type="button" class="btn small" data-act="q-add">+ Add question</button></section>
+  <button class="btn primary big">Publish the task</button></form>`;
+const myDevices = () => S.courses.filter(member).map(c => c.devices.length ? `<section class="card"><h2>Devices <small class="muted">${esc(c.code)}</small></h2><ul class="devices">${c.devices.map(s => deviceRow(c, device(s), true)).join('')}</ul></section>` : '').join('');
+
+// The device's files are opened here, in the signed-in page, and handed to device-worker.js, which serves them to the frame.
+const PACKS = {}, TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', mp3: 'audio/mpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml' };
+const allowed = slug => slug === '_sdk' || S.courses.some(c => hasDevice(c, slug)) || S.tasks.some(t => t.device === slug && seesTask(t));
+async function deviceFile(path) {
+  const cut = path.indexOf('/'), slug = path.slice(0, cut), name = path.slice(cut + 1); if (cut < 1 || !allowed(slug)) return null;
+  const files = await (PACKS[slug] ||= getJson(`devices/${slug}.bin`).catch(x => { delete PACKS[slug]; throw x; })); if (!Object.hasOwn(files, name)) return null;
+  return { type: TYPES[name.split('.').pop()] || 'text/plain; charset=utf-8', bytes: Uint8Array.from(atob(files[name]), c => c.charCodeAt(0)).buffer };
+}
+let worker;
+const ready = () => worker ||= (async () => {
+  navigator.serviceWorker.addEventListener('message', ev => { if (ev.data?.device) deviceFile(ev.data.device).catch(() => null).then(f => ev.ports[0].postMessage(f)); }); navigator.serviceWorker.startMessages();
+  const reg = await navigator.serviceWorker.register('device-worker.js', { scope: 'device/' }), w = reg.active || reg.waiting || reg.installing;
+  if (w.state !== 'activated') await new Promise((ok, no) => w.addEventListener('statechange', () => { if (w.state === 'activated') ok(); if (w.state === 'redundant') no(); }));
+})();
+function openDevices() {
+  for (const f of app.querySelectorAll('iframe[data-device]')) { const d = device(f.dataset.device);
+    (navigator.serviceWorker ? ready() : Promise.reject()).then(() => { if (f.isConnected) f.src = `device/${d.slug}/${d.entry}?params=${encodeURIComponent(JSON.stringify(d.params))}`; })
+      .catch(() => { worker = null; f.outerHTML = '<p class="flash flash-error">This browser window can\'t open devices. Use Chrome, Edge or Safari, in a normal window (not a private one).</p>'; }); }
+}
+addEventListener('message', ev => { const d = ev.data; if (d?.type !== 'widget:height') return; const f = [...app.querySelectorAll('iframe[data-device]')].find(x => x.contentWindow === ev.source); if (f && !device(f.dataset.device).wide) f.style.height = Math.min(Math.max(+d.height || 0, 200), 1400) + 'px'; });
 
 function coursePage(c) {
   const doc = S.role === 'doctor', list = activities().filter(e => e.course === c.id && seen(e)), people = c.students.map(student);
   return `${crumb('#/courses', 'My courses')}<h1><span class="code">${esc(c.code)}</span> ${esc(c.title)}</h1><p class="muted">${esc(c.faculty)}</p>
-  ${c.id === D.monitor ? monitorCard() : ''}
+  ${c.devices.length ? deviceList(c) + taskList(c) : ''}
   ${doc && c.groups.length ? `<details class="card" id="groups"><summary>Groups (${c.groups.length})</summary>${c.groups.map(g => `<h3>${esc(g.name)} · ${g.members.length} students</h3><p class="muted">${g.members.map(i => esc(student(i).name)).join(', ')}</p>`).join('')}</details>` : ''}
   ${doc ? `<details class="card"><summary>${people.length} students</summary><ul>${people.map(s => `<li><a href="#/student/${s.id}">${esc(s.name)}</a> <small class="muted">${s.no}</small></li>`).join('')}</ul></details>` : ''}
-  <section class="card"><div class="head-row"><h2>Training, assignments and exams</h2>${doc ? `<span class="row"><a class="btn" href="#/grades/${c.id}" id="gradebook">Gradebook</a><a class="btn primary" href="#/new/${c.id}" id="new-exam">+ New activity</a></span>` : ''}</div>
+  <section class="card"><div class="head-row"><h2>Training, assignments and exams</h2>${doc ? `<span class="row"><a class="btn" href="#/grades/${c.id}" id="gradebook">Gradebook</a>${NURSING ? '' : `<a class="btn primary" href="#/new/${c.id}" id="new-exam">+ New activity</a>`}</span>` : ''}</div>
   <div class="scroll-x"><table><tr><th>Title</th><th>Type</th>${doc ? '<th>For</th>' : ''}<th>Closes</th><th>Time</th><th>Status</th></tr>
   ${list.map(e => { const all = mineOf(e), mine = all.find(a => !a.end) || best(all);
     const st = doc ? (!e.published ? '<span class="pill">Draft</span>' : isOpen(e) ? '<span class="pill ok">Open now</span>' : '<span class="pill">Not open</span>')
       : mine ? pill(status(mine)) : isOpen(e) ? '<span class="pill ok">Open now</span>' : '<span class="pill">Not open</span>';
     return `<tr><td><a href="#/exam/${e.id}">${esc(e.title)}</a></td><td>${kind(e)}</td>${doc ? `<td>${esc(forWhom(e))}</td>` : ''}<td>${when(e.closes)}</td><td>${e.minutes} min</td><td>${st}</td></tr>`; }).join('')}
-  </table></div></section>`;
+  ${list.length ? '' : '<tr><td colspan="7" class="muted">Nothing here yet</td></tr>'}</table></div></section>${c.devices.length ? '' : deviceList(c) + taskList(c)}`;
 }
 
 function rowsOf(e) {
@@ -315,21 +381,21 @@ function result(a) {
 }
 
 function record(s) {
-  const list = S.attempts.filter(a => a.student === s.id).sort((a, b) => b.start - a.start);
+  const list = S.attempts.filter(a => a.student === s.id).sort((a, b) => b.start - a.start), tasks = S.tasks.filter(t => teaches(course(t.course)) && t.published && course(t.course).students.includes(s.id));
   return `${crumb('#/courses', 'My courses')}<h1>${esc(s.name)}</h1><p class="muted">${s.no} · last login ${when(S.logins[s.id])}</p><section class="card"><h2>Records</h2><div class="scroll-x"><table>
   <tr><th>Title</th><th>Type</th><th>Course</th><th>Entered</th><th>Finished</th><th>Time taken</th><th>Status</th><th>Mark</th><th></th></tr>${list.map(a => `<tr><td><a href="#/${exam(a.exam).kind === 'practice' ? 'result/' + a.id : 'exam/' + a.exam}">${esc(exam(a.exam).title)}</a></td><td>${kind(exam(a.exam))}</td><td>${esc(courseOf(exam(a.exam)).code)}</td><td>${when(a.start)}</td><td>${when(a.end)}</td><td>${a.end ? dur(a.end - a.start) : '—'}</td><td>${status(a)}</td>
-  <td>${a.end ? `<b>${num(markOf(a))}</b> / ${exam(a.exam).marks} <small class="${passed(a) ? 'good' : 'danger'}">${passed(a) ? 'Pass' : 'Fail'}</small>` : '—'}</td><td><a href="#/result/${a.id}">Answers</a></td></tr>`).join('') || '<tr><td colspan="9" class="muted">Nothing done yet</td></tr>'}</table></div></section>`;
+  <td>${a.end ? `<b>${num(markOf(a))}</b> / ${exam(a.exam).marks} <small class="${passed(a) ? 'good' : 'danger'}">${passed(a) ? 'Pass' : 'Fail'}</small>` : '—'}</td><td><a href="#/result/${a.id}">Answers</a></td></tr>`).join('') || '<tr><td colspan="9" class="muted">Nothing done yet</td></tr>'}</table></div></section>${tasks.length ? `<section class="card"><h2>Device tasks</h2><div class="scroll-x"><table><tr><th>Task</th><th>Course</th><th>Best mark</th></tr>${tasks.map(t => { const m = bestScore(t, s.id); return `<tr><td><a href="#/task/${t.id}">${esc(t.title)}</a></td><td>${esc(course(t.course).code)}</td><td>${m === null ? '<span class="muted">Not answered</span>' : `<b>${num(m)}</b> / ${num(worth(t))}`}</td></tr>`; }).join('')}</table></div></section>` : ''}`;
 }
 
 function grades(c) {
-  const list = activities().filter(e => e.course === c.id && e.published).sort((a, b) => a.opens - b.opens);
+  const list = activities().filter(e => e.course === c.id && e.published).sort((a, b) => a.opens - b.opens), tasks = S.tasks.filter(t => t.course === c.id && t.published);
   return `${crumb('#/course/' + c.id, c.code)}<div class="head-row"><h1>Gradebook</h1><button class="btn primary" data-act="grades" data-id="${c.id}">Download for Excel</button></div><section class="card"><div class="scroll-x"><table class="records">
-  <tr><th>Student</th>${list.map(e => `<th><a href="#/exam/${e.id}">${esc(e.title)}</a><br>${e.kind === 'training' ? 'training' : 'out of ' + e.marks}</th>`).join('')}<th>Total</th></tr>
+  <tr><th>Student</th>${list.map(e => `<th><a href="#/exam/${e.id}">${esc(e.title)}</a><br>${e.kind === 'training' ? 'training' : 'out of ' + e.marks}</th>`).join('')}${tasks.map(t => `<th><a href="#/task/${t.id}">${esc(t.title)}</a><br>${t.attempts ? 'out of ' + num(worth(t)) : 'practice'}</th>`).join('')}<th>Total</th></tr>
   ${c.students.map(student).sort((a, b) => a.name.localeCompare(b.name)).map(s => { let total = 0, outOf = 0; const cells = list.map(e => { if (!audience(e).includes(s.id)) return '<td><small class="muted">other group</small></td>';
     if (e.kind !== 'training') outOf += e.marks; const a = best(S.attempts.filter(x => x.exam === e.id && x.student === s.id));
-    if (a && e.kind !== 'training') total += markOf(a); return `<td>${a ? `<a href="#/result/${a.id}">${e.kind === 'training' ? 'Done' : num(markOf(a))}</a>` : '<span class="muted">—</span>'}</td>`; }).join('');
+    if (a && e.kind !== 'training') total += markOf(a); return `<td>${a ? `<a href="#/result/${a.id}">${e.kind === 'training' ? 'Done' : num(markOf(a))}</a>` : '<span class="muted">—</span>'}</td>`; }).join('') + tasks.map(t => { const m = bestScore(t, s.id); if (t.attempts) { outOf += worth(t); total += m || 0; } return `<td>${m === null ? '<span class="muted">—</span>' : num(m)}</td>`; }).join('');
     return `<tr><td><a href="#/student/${s.id}">${esc(s.name)}</a><br><small class="muted">${s.no}</small></td>${cells}<td><b>${num(total)}</b> / ${outOf}</td></tr>`; }).join('')}
-  </table></div><small class="muted">The best attempt counts. Training is shown but never added to the total. A dash counts as zero.</small></section>`;
+  </table></div><small class="muted">The best attempt counts. Training, and device tasks with unlimited attempts, are shown but never added to the total. A dash counts as zero.</small></section>`;
 }
 
 // category > disease > level > case, the same path as in Ziad's app. Students start a simulation, doctors open the case with its answers.
@@ -381,26 +447,29 @@ function frame(taking) {
   const doc = S.role === 'doctor', [no, step] = (taking && stepNow(taking)) || [0, 'history'];
   bar.innerHTML = (taking ? `<header class="exambar"><div><b>${esc(exam(taking.exam).title)}</b><span>Case ${no + 1} of ${taking.plan.length} · Question ${taking.plan[no].steps.indexOf(step) + 1}</span></div><div class="clock" id="clock" role="timer"></div><button class="btn small" data-act="finish">Finish</button></header>`
     : `<header class="topbar"><button class="burger" type="button" aria-label="Menu" aria-controls="side">☰</button><a class="brand" href="#/${{ admin: 'admin', student: 'home' }[S.role] || 'courses'}">EGY<span>DISPENSE</span></a>
-      <div class="who"><span>${doc ? 'Dr. Demo' : S.role === 'admin' ? (MINE ? MINE.replace('Faculty of ', '') + ' office' : 'IT Office') : esc(student(D.me).name)} <small class="role role-${doc ? 'instructor' : S.role}">${MINE ? 'admin' : ROLE[S.role]}</small></span><button class="switch" data-act="out">Log out</button></div></header>`)
+      <div class="who"><span>${doc ? S.staff.find(d => d.id === DOCTOR).name : S.role === 'admin' ? (MINE ? MINE.replace('Faculty of ', '') + ' office' : 'IT Office') : esc(student(D.me).name)} <small class="role role-${doc ? 'instructor' : S.role}">${MINE ? 'admin' : ROLE[S.role]}</small></span><button class="switch" data-act="out">Log out</button></div></header>`)
     + (taking ? '' : `<div class="demo-note">Demo with invented students.<button class="link" data-act="reset">Start over</button></div>`);
   const page = location.hash.split('/')[1], item = ([to, icon, text]) => `<a href="#/${to}" ${page === to ? 'aria-current="page"' : ''}><i>${icon}</i>${text}</a>`;
   side.hidden = !!taking; moving.hidden = !!taking || S.role !== 'student' || NURSE;  // the bar counts pharmacy cases
   side.innerHTML = { student: [['home', '🏠', 'Home'], ['sim', '🩺', 'Clinical Simulation'], ['courses', '🎓', 'My courses'], ['study', '📖', 'Study &amp; Review'], ['progress', '📈', 'My Progress'], ['about', 'ℹ️', 'About']],
-    doctor: [['courses', '🎓', 'My courses'], ['cases', '🗂️', 'Case library'], ['study', '📖', 'Study &amp; Review'], ['about', 'ℹ️', 'About']], admin: [['admin', '🛠️', 'Admin'], ['study', '📖', 'Study &amp; Review'], ['about', 'ℹ️', 'About']] }[S.role].filter(([to]) => !NURSE || !['home', 'sim', 'study', 'progress'].includes(to)).map(item).join('');  // no nursing cases yet
-  if (NURSE && usesMonitor()) side.firstElementChild.insertAdjacentHTML('afterend', item(['monitor', '🫀', 'Patient monitor']));
+    doctor: [['courses', '🎓', 'My courses'], ['cases', '🗂️', 'Case library'], ['study', '📖', 'Study &amp; Review'], ['about', 'ℹ️', 'About']], admin: [['admin', '🛠️', 'Admin'], ['study', '📖', 'Study &amp; Review'], ['about', 'ℹ️', 'About']] }[S.role].filter(([to]) => !NURSING || !['home', 'sim', 'study', 'progress', 'cases'].includes(to)).map(item).join('');  // no nursing cases yet
 }
 
 function draw() {
   clearInterval(timer); closeLate();
   let [, page, id] = location.hash.split('/');
-  const doc = S.role === 'doctor', a = attempt(id), e = exam(id);
+  if (page === 'monitor') { page = 'device'; id = D.monitor; history.replaceState(null, '', `#/device/${id}/nursovolt`); }  // the link sent on 23 Dec
+  if (NURSING && ['home', 'sim', 'study', 'progress', 'cases', 'case', 'new'].includes(page)) page = 'courses';
+  const doc = S.role === 'doctor', a = attempt(id), e = exam(id), full = page === 'device' && location.hash.endsWith('/full'); document.body.classList.toggle('only-device', full);
   let html = '', taking = null;
   const wants = page === 'take' && a ? a.plan.map(p => p.case_id) : page === 'case' ? [id] : [], meds = page === 'study' && !MEDS;
   if (S.role && (missing(wants) || meds)) { frame(null); app.innerHTML = '<p class="muted" role="status">Loading…</p>'; const at = location.hash;
     (meds ? getJson('medicines.bin').then(m => { MEDS = m; }) : need(wants)).then(() => { if (location.hash === at) { if (missing(wants)) location.hash = '#/'; else draw(); } }).catch(() => { app.innerHTML = '<div class="flash flash-error">This did not load. Check your connection, then refresh the page.</div>'; }); return; }
   if (page === 'study') html = !doc && S.attempts.some(x => x.student === D.me && !x.end && exam(x.exam).kind === 'exam') ? '<div class="card"><p>Study &amp; Review is closed until you finish your exam.</p></div>' : study(id);
   else if (page === 'about') html = D.about;
-  else if (page === 'monitor' && usesMonitor()) html = monitorPage();
+  else if (page === 'device' && course(id) && hasDevice(course(id), location.hash.split('/')[3])) html = devicePage(course(id), device(location.hash.split('/')[3]), full);
+  else if (page === 'task' && task(id) && seesTask(task(id))) html = taskPage(task(id));
+  else if (page === 'newtask' && course(id) && teaches(course(id)) && device(location.hash.split('/')[3])) html = newTask(course(id), device(location.hash.split('/')[3]));
   else if (S.role === 'student' && page === 'progress') html = progress();
   else if (S.role === 'student' && !NURSE && (!page || page === 'home')) html = studentHome();
   else if (S.role === 'admin') html = page === 'assign' && course(id) && runs(course(id)) ? assign(course(id)) : admin();
@@ -417,7 +486,7 @@ function draw() {
   else html = courses();
   frame(taking);
   app.innerHTML = (flash ? `<div class="flash flash-${wrong ? 'error' : 'ok'}" role="status">${esc(flash)}</div>` : '') + html; flash = ''; wrong = false;
-  if (taking) sceneStarts();
+  openDevices(); if (taking) sceneStarts();
   if (taking) { const tick = () => { const s = Math.max(0, Math.ceil((taking.deadline - NOW()) / 1000)), c = document.getElementById('clock');
     c.textContent = dur(s * 1000); c.classList.toggle('low', s <= 60); if (!s) { finish(taking, 'timed_out'); go('#/result/' + taking.id); } }; tick(); timer = setInterval(tick, 500); }
 }
@@ -451,6 +520,10 @@ document.addEventListener('click', ev => {
   if (act === 'copy') { const l = document.getElementById('link'); (navigator.clipboard ? navigator.clipboard.writeText(l.value) : Promise.reject()).catch(() => { l.select(); document.execCommand('copy'); }).then(() => { b.textContent = 'Copied'; }); }
   if (act === 'sample' && b.dataset.kind === 'assign' && !S.students.some(x => x.no === '20240001')) { flash = 'Do step 1 first: this file assigns 100 of the 1,000 students that step 1 creates.'; wrong = true; draw(); scrollTo(0, 0); }
   else if (act === 'sample') { b.disabled = true; fetch(`files/${b.dataset.file}.xlsx`).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(f => runUpload(b.dataset.kind, f)).catch(() => { flash = 'The ready file did not load. Check your connection and try again.'; wrong = true; draw(); scrollTo(0, 0); }); }
+  if (act === 'device') { const c = course(b.dataset.id), d = device(b.dataset.slug); if (!teaches(c)) return; const on = !c.devices.includes(d.slug); c.devices = on ? [...c.devices, d.slug] : c.devices.filter(s => s !== d.slug); save(); flash = `${d.name}: students of this course ${on ? 'can open it now' : 'no longer see it'}.${on && c.students.includes(D.nurse) ? ' Sign in as the nursing student on this device to see it.' : ''}`; draw(); }
+  if (act === 'task-delete' && confirm('Delete this task and all its answers?')) { const t = task(b.dataset.id); S.tasks = S.tasks.filter(x => x !== t); S.answers = S.answers.filter(x => x.task !== t.id); save(); go('#/course/' + t.course); }
+  if (act === 'q-add') document.getElementById('qbody').insertAdjacentHTML('beforeend', questionRow());
+  if (act === 'q-remove') b.closest('tr').remove();
   if (act === 'grades') downloadGrades(course(b.dataset.id));
   if (act === 'export') download(exam(b.dataset.id));
 });
@@ -468,10 +541,17 @@ document.addEventListener('submit', ev => {
   else if (ev.target.id === 'answer') { const a = current(), [no, step] = stepNow(a), all = kase(a.plan[no].case_id).options[step], o = all[a.plan[no].order[step][+f.get('choice')]];
     a.answers[no + '|' + step] = { given: o.text, expected: all.filter(x => x.ok).map(x => x.text).join('\nor: '), why: [o.why, step === 'dose' && kase(a.plan[no].case_id).treat.dose].filter(Boolean).join('\n'), score: o.ok ? 100 : 0, crit: o.crit && !o.ok }; a.last = no + '|' + step; advance(a); }
   const said = t => { save(); flash = t; };
+  if (ev.target.id === 'task-answer') { const t = task(f.get('task')); if (t.attempts && answersOf(t, D.me).length >= t.attempts) return draw(); const given = t.questions.map((q, i) => f.get('q' + i).trim()), ok = t.questions.map((q, i) => right(q, given[i])), score = t.questions.reduce((n, q, i) => n + (ok[i] ? q.points : 0), 0);
+    S.answers.push({ task: t.id, student: D.me, given, ok, score, at: NOW() }); said(`Submitted. Score ${num(score)} / ${num(worth(t))}. Your doctor can see it.`); draw(); scrollTo(0, 0); }
+  if (ev.target.id === 'task-form') { const col = n => f.getAll('q_' + n).map(x => x.trim()), [prompt, type, correct, tolerance, unit, points] = ['prompt', 'type', 'correct', 'tolerance', 'unit', 'points'].map(col);
+    const questions = prompt.map((p, i) => ({ prompt: p, type: type[i], correct: correct[i], tolerance: tolerance[i], unit: unit[i], points: Math.max(0, +points[i]) || 1 })).filter(q => q.prompt); if (!questions.length) return alert('Write at least one question');
+    const bad = questions.findIndex(q => !q.correct || (q.type === 'number' && !Number.isFinite(Number(q.correct))) || (q.tolerance && !/^\d+(\.\d+)?%?$/.test(q.tolerance))); if (bad >= 0) return alert(`Question ${bad + 1} needs a correct answer, and a tolerance like 1 or 2%`);
+    const t = { id: Math.max(0, ...S.tasks.map(x => x.id)) + 1, course: +f.get('course'), device: f.get('device'), title: f.get('title').trim(), instructions: f.get('instructions').trim(), attempts: Math.max(0, Math.floor(+f.get('attempts')) || 0), published: true, questions };
+    S.tasks.push(t); said(`Task published. ${course(t.course).students.length} students can see it now.`); go('#/task/' + t.id); scrollTo(0, 0); }
   if (ev.target.classList.contains('excel')) runUpload(ev.target.dataset.kind, f.get('file'));
   if (ev.target.id === 'user-form') { const doctor = f.get('role') === 'doctor', list = doctor ? S.staff : S.students, name = f.get('name').trim(); if (!name) return;
     const id = Math.max(...S.staff.map(x => x.id), ...S.students.map(x => x.id)) + 1; list.push(doctor ? { id, name, faculty: MINE } : { id, name, no: '2023' + (900 + S.students.length), faculty: MINE }); said(`Account created for ${name}. Now assign them to a course.`); draw(); scrollTo(0, 0); }
-  if (ev.target.id === 'course-form') { const c = { id: Math.max(...S.courses.map(x => x.id)) + 1, code: f.get('code').trim(), title: f.get('title').trim(), faculty: MINE || collegeName(f.get('faculty')), students: [], groups: [], staff: [] }; S.courses.push(c); said('Course opened. Choose its people.'); go('#/assign/' + c.id); scrollTo(0, 0); }
+  if (ev.target.id === 'course-form') { const c = { id: Math.max(...S.courses.map(x => x.id)) + 1, code: f.get('code').trim(), title: f.get('title').trim(), faculty: MINE || collegeName(f.get('faculty')), students: [], groups: [], staff: [], devices: [] }; S.courses.push(c); said('Course opened. Choose its people.'); go('#/assign/' + c.id); scrollTo(0, 0); }
   if (ev.target.id === 'assign-form') { const c = course(f.get('course')); if (!runs(c)) return; c.staff = f.getAll('staff').map(Number); c.students = f.getAll('students').map(Number); settle(c);
     c.groups = c.groups.map(g => ({ ...g, members: g.members.filter(i => c.students.includes(i)) })); said(`Saved. ${c.title} now has ${c.staff.length} doctor${c.staff.length === 1 ? '' : 's'} and ${c.students.length} students.`); go('#/admin'); scrollTo(0, 0); }
   if (ev.target.id === 'exam-form') {
@@ -488,9 +568,9 @@ function saveCsv(lines, name) {
   link.download = name.replace(/[^\w ]/g, '') + '.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 function downloadGrades(c) {
-  const list = activities().filter(e => e.course === c.id && e.published).sort((a, b) => a.opens - b.opens);
-  saveCsv([['Student', 'University number', ...list.map(e => `${e.title} (${e.kind === 'training' ? 'training' : 'out of ' + e.marks})`), 'Total', 'Out of'],
-    ...c.students.map(student).map(s => { let total = 0, outOf = 0; const cells = list.map(e => { if (!audience(e).includes(s.id)) return 'Not for this student'; if (e.kind !== 'training') outOf += e.marks; const a = best(S.attempts.filter(x => x.exam === e.id && x.student === s.id)); if (!a) return ''; if (e.kind === 'training') return 'Done'; total += markOf(a); return num(markOf(a)); }); return [s.name, s.no, ...cells, num(total), outOf]; })], c.code + ' grades');
+  const list = activities().filter(e => e.course === c.id && e.published).sort((a, b) => a.opens - b.opens), tasks = S.tasks.filter(t => t.course === c.id && t.published);
+  saveCsv([['Student', 'University number', ...list.map(e => `${e.title} (${e.kind === 'training' ? 'training' : 'out of ' + e.marks})`), ...tasks.map(t => `${t.title} (${t.attempts ? 'out of ' + num(worth(t)) : 'practice'})`), 'Total', 'Out of'],
+    ...c.students.map(student).map(s => { let total = 0, outOf = 0; const cells = list.map(e => { if (!audience(e).includes(s.id)) return 'Not for this student'; if (e.kind !== 'training') outOf += e.marks; const a = best(S.attempts.filter(x => x.exam === e.id && x.student === s.id)); if (!a) return ''; if (e.kind === 'training') return 'Done'; total += markOf(a); return num(markOf(a)); }).concat(tasks.map(t => { const m = bestScore(t, s.id); if (t.attempts) { outOf += worth(t); total += m || 0; } return m === null ? '' : num(m); })); return [s.name, s.no, ...cells, num(total), outOf]; })], c.code + ' grades');
 }
 function download(e) {
   saveCsv([['Student', 'University number', 'Status', 'Last login', 'Entered', 'Finished', 'Time taken', 'Mark out of ' + e.marks, 'Critical errors', 'Result'],

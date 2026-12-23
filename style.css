@@ -286,3 +286,9 @@ h1 .pill { font-size: .85rem; font-weight: 500; vertical-align: middle; }
 .made-by { margin: 0; padding: 10px 20px 26px; text-align: center; color: var(--muted); font-size: .85rem; letter-spacing: .02em; }
 .made-by::before { content: ""; display: block; width: 44px; height: 2px; margin: 0 auto 12px; border-radius: 2px; background: #0f766e; opacity: .55; } .made-by b { color: #0f766e; font-weight: 700; }
 body.at-door > .made-by, body:has(.stages) > .made-by { display: none; } .door-card .made-by { padding: 16px 0 0; } .made-by span { display: block; margin-top: 4px; } .made-by span:last-of-type { margin-top: 10px; font-size: .92em; } .made-by img { display: block; width: 210px; height: auto; margin: 12px auto 0; } .made-by b { white-space: nowrap; } .door-card .made-by { font-size: .78rem; line-height: 1.4; } .door-card .made-by img { width: 180px; margin-top: 10px; }
+
+/* devices of a course */
+.devices { list-style: none; margin: 0; padding: 0; } .device { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); } .device:first-child { border-top: 0; }
+.device > div:first-child { flex: 1 1 320px; } .device p { margin: 4px 0; } .device form { margin: 0; }
+.wide-device { display: grid; gap: 18px; } .wide-device .preview { padding: 10px; } .wide-device iframe { width: 100%; height: max(560px, calc(100vh - 170px)); border: 0; border-radius: 10px; background: #05060a; display: block; }
+.device-page { margin: 0; height: 100vh; display: flex; flex-direction: column; background: #05060a; color: #fff; } .device-page header { display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap; padding: 8px 16px; background: #12213f; } .device-page header a { color: #7fd1c7; } .device-page iframe { flex: 1; width: 100%; border: 0; background: #fff; }

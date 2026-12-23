@@ -22,5 +22,6 @@ body.home main { max-width: 1040px; min-height: 100vh; display: flex; flex-direc
 .picked.scroll-list { max-height: 460px; overflow: auto; }
 #no { min-height: 1.5em; margin: 0; }
 
-.monitor-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; } .monitor-card > div { flex: 1 1 320px; } .monitor-card h2 { margin-top: 0; }
-iframe.monitor { display: block; width: 100%; height: max(560px, calc(100vh - 150px)); border: 0; border-radius: 12px; background: #05060a; }
+/* a device alone in its tab, like device.html of the portal */
+body.only-device #bar, body.only-device #side, body.only-device #ticker, body.only-device .made-by { display: none; }
+body.only-device #app { position: fixed; inset: 0; margin: 0; padding: 0; max-width: none; z-index: 50; } body.only-device .device-page { height: 100%; }
