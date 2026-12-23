@@ -21,3 +21,6 @@ body.home main { max-width: 1040px; min-height: 100vh; display: flex; flex-direc
 .checklist.tall { max-height: 420px; overflow: auto; } .excel .ready { background: #eef6f5; border-radius: 8px; padding: 10px 12px; margin: 4px 0 0; }
 .picked.scroll-list { max-height: 460px; overflow: auto; }
 #no { min-height: 1.5em; margin: 0; }
+
+.monitor-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; } .monitor-card > div { flex: 1 1 320px; } .monitor-card h2 { margin-top: 0; }
+iframe.monitor { display: block; width: 100%; height: max(560px, calc(100vh - 150px)); border: 0; border-radius: 12px; background: #05060a; }

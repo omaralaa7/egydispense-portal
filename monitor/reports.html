@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="author" content="Nour Elkohoky">
+<meta name="copyright" content="Copyright (c) 2026 Nour Elkohoky. All rights reserved.">
+<meta name="nursovolt-copy" content="NV-COPY-2026-CA48-4607-2A48">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nursovolt — Trends & Reports</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-0: #05060a;
+      --ink: #f4f1ea;
+      --ink-dim: #b5b3ad;
+      --muted: #7a7a85;
+      --gold: #c9a961;
+      --gold-hi: #e8cf8d;
+      --line: rgba(201,169,97,0.22);
+      --line-hi: rgba(201,169,97,0.55);
+
+      --hr:    #5eead4;
+      --spo2:  #fbbf24;
+      --rr:    #e2e8f0;
+      --etco2: #22d3ee;
+      --bp:    #fb923c;
+      --temp:  #f0abfc;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body::-webkit-scrollbar { width: 8px; }
+    body::-webkit-scrollbar-track { background: #05060a; }
+    body::-webkit-scrollbar-thumb { background: rgba(201,169,97,0.3); border-radius: 10px; }
+    body::-webkit-scrollbar-thumb:hover { background: rgba(201,169,97,0.55); }
+
+    body {
+      background: #05060a;
+      background-image:
+        radial-gradient(1100px 700px at 15% 10%, rgba(201,169,97,0.05), transparent 55%),
+        radial-gradient(900px 700px at 90% 95%, rgba(80, 60, 140, 0.04), transparent 60%);
+      background-attachment: fixed;
+      font-family: 'Inter', 'Cairo', system-ui, sans-serif;
+      color: var(--ink);
+      padding: 24px;
+      min-height: 100vh;
+    }
+
+    /* ============== HEADER ============== */
+    .trends-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+      position: relative;
+    }
+    .trends-header::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: 80px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--gold), transparent);
+    }
+
+    .title-block {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .title-icon {
+      width: 46px; height: 46px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(201,169,97,0.18), rgba(201,169,97,0.05));
+      border: 1px solid var(--line-hi);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      color: var(--gold-hi);
+      box-shadow: 0 0 20px -8px rgba(201,169,97,0.6);
+    }
+    .title-text h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-weight: 500;
+      font-size: 2rem;
+      color: var(--gold-hi);
+      letter-spacing: 1px;
+      line-height: 1;
+    }
+    .title-text p {
+      font-size: 0.65rem;
+      letter-spacing: 4px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-top: 6px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+    }
+    .btn {
+      background: rgba(5,6,10,0.75);
+      border: 1px solid var(--line);
+      color: var(--gold-hi);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.25s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn:hover {
+      background: var(--gold);
+      color: #05060a;
+      border-color: var(--gold-hi);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px -8px rgba(201,169,97,0.6);
+    }
+    .btn.danger {
+      color: #ff8080;
+      border-color: rgba(255,128,128,0.3);
+    }
+    .btn.danger:hover {
+      background: #ff5566;
+      color: #fff;
+      border-color: #ff5566;
+      box-shadow: 0 8px 24px -8px rgba(255,85,102,0.6);
+    }
+
+    /* ============== STATS CARDS ============== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: linear-gradient(135deg, rgba(20,22,30,0.9) 0%, rgba(12,14,20,0.95) 100%);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 18px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s ease, transform 0.3s ease;
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 3px; height: 100%;
+      background: linear-gradient(180deg, var(--gold), transparent);
+      opacity: 0.5;
+    }
+    .stat-card:hover {
+      border-color: var(--line-hi);
+      transform: translateY(-2px);
+    }
+    .stat-card .label {
+      font-size: 0.6rem;
+      letter-spacing: 3px;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .stat-card .value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .stat-card .value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .stat-card .unit {
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+    .stat-card.hr    .value { color: var(--hr); }
+    .stat-card.spo2  .value { color: var(--spo2); }
+    .stat-card.rr    .value { color: var(--rr); }
+    .stat-card.etco2 .value { color: var(--etco2); }
+    .stat-card.bp    .value { color: var(--bp); }
+    .stat-card.temp  .value { color: var(--temp); }
+
+    .stat-card .sub-stats {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6rem;
+      color: var(--muted);
+    }
+    .stat-card .sub-stats span {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .stat-card .sub-stats .up { color: #5eead4; }
+    .stat-card .sub-stats .down { color: #ff8899; }
+    .stat-card .sub-stats .avg { color: var(--gold); }
+
+    /* ============== TOOLBAR ============== */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(10,12,18,0.7);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .toolbar-label {
+      font-size: 0.62rem;
+      letter-spacing: 3px;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .toggle-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      background: rgba(5,6,10,0.8);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      transition: all 0.25s ease;
+      user-select: none;
+    }
+    .toggle:hover {
+      border-color: var(--line-hi);
+      color: var(--ink);
+    }
+    .toggle .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      transition: all 0.25s ease;
+    }
+    .toggle.on {
+      border-color: var(--gold-hi);
+      color: var(--ink);
+      background: rgba(201,169,97,0.12);
+      box-shadow: 0 0 16px -6px rgba(201,169,97,0.5);
+    }
+    .toggle.on .dot { box-shadow: 0 0 8px currentColor; }
+    .toggle[data-metric="hr"].on .dot    { background: var(--hr);    color: var(--hr); }
+    .toggle[data-metric="spo2"].on .dot  { background: var(--spo2);  color: var(--spo2); }
+    .toggle[data-metric="rr"].on .dot    { background: var(--rr);    color: var(--rr); }
+    .toggle[data-metric="etco2"].on .dot { background: var(--etco2); color: var(--etco2); }
+    .toggle[data-metric="bp"].on .dot    { background: var(--bp);    color: var(--bp); }
+    .toggle[data-metric="temp"].on .dot  { background: var(--temp);  color: var(--temp); }
+
+    /* ============== CHART ============== */
+    .chart-section {
+      background: rgba(10,12,18,0.85);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 25px 50px -25px rgba(0,0,0,0.9);
+      position: relative;
+    }
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .chart-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.3rem;
+      color: var(--gold-hi);
+      letter-spacing: 1px;
+    }
+    .chart-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+    }
+    .chart-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 420px;
+      background: #04060a;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(201,169,97,0.12);
+    }
+    #trendsChart {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .chart-empty {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      gap: 12px;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.1rem;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .chart-empty.show { opacity: 1; }
+    .chart-empty .big-icon {
+      font-size: 3rem;
+      color: var(--gold);
+      opacity: 0.4;
+    }
+
+    /* ============== TABLE ============== */
+    .table-section {
+      background: rgba(10,12,18,0.85);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 25px 50px -25px rgba(0,0,0,0.9);
+    }
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--line);
+    }
+    .table-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.3rem;
+      color: var(--gold-hi);
+      letter-spacing: 1px;
+    }
+    .table-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+    }
+
+    .table-scroll {
+      max-height: 480px;
+      overflow-y: auto;
+    }
+    .table-scroll::-webkit-scrollbar { width: 8px; }
+    .table-scroll::-webkit-scrollbar-track { background: rgba(5,6,10,0.5); }
+    .table-scroll::-webkit-scrollbar-thumb { background: rgba(201,169,97,0.3); border-radius: 10px; }
+    .table-scroll::-webkit-scrollbar-thumb:hover { background: rgba(201,169,97,0.55); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+    }
+    thead {
+      position: sticky;
+      top: 0;
+      background: rgba(5,6,10,0.98);
+      backdrop-filter: blur(10px);
+      z-index: 2;
+    }
+    th {
+      padding: 12px 14px;
+      text-align: left;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 3px;
+      color: var(--gold);
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--line-hi);
+      white-space: nowrap;
+    }
+    th.center { text-align: center; }
+    th.hr    { color: var(--hr); }
+    th.spo2  { color: var(--spo2); }
+    th.rr    { color: var(--rr); }
+    th.etco2 { color: var(--etco2); }
+    th.bp    { color: var(--bp); }
+    th.temp  { color: var(--temp); }
+
+    tbody tr {
+      border-bottom: 1px solid rgba(201,169,97,0.06);
+      transition: background 0.2s ease;
+    }
+    tbody tr:hover { background: rgba(201,169,97,0.05); }
+    tbody tr:last-child { border-bottom: none; }
+
+    td {
+      padding: 11px 14px;
+      color: var(--ink-dim);
+      white-space: nowrap;
+    }
+    td.center { text-align: center; }
+    td.time { color: var(--gold); font-weight: 600; letter-spacing: 0.5px; }
+    td.hr    { color: var(--hr); }
+    td.spo2  { color: var(--spo2); }
+    td.rr    { color: var(--rr); }
+    td.etco2 { color: var(--etco2); }
+    td.bp    { color: var(--bp); }
+    td.temp  { color: var(--temp); }
+    td.warn {
+      color: #ff8899 !important;
+      text-shadow: 0 0 10px rgba(255,85,102,0.5);
+    }
+
+    .empty-state {
+      padding: 60px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.2rem;
+    }
+    .empty-state .icon {
+      font-size: 3rem;
+      color: var(--gold);
+      opacity: 0.35;
+      display: block;
+      margin-bottom: 12px;
+    }
+
+    /* ============== FOOTER ============== */
+    .trends-footer {
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(201,169,97,0.15);
+      text-align: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 0.9rem;
+      color: var(--gold);
+      letter-spacing: 2px;
+      opacity: 0.7;
+    }
+
+    /* ============== RESPONSIVE ============== */
+    @media (max-width: 900px) {
+      body { padding: 16px; }
+      .trends-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+      }
+      .header-actions { width: 100%; flex-wrap: wrap; }
+      .btn { flex: 1; min-width: 100px; justify-content: center; }
+      .title-text h1 { font-size: 1.5rem; }
+      .chart-canvas-wrap { height: 300px; }
+      .toolbar { padding: 10px 12px; }
+      .toolbar-label { width: 100%; margin-bottom: 4px; }
+      th, td { padding: 9px 10px; font-size: 0.7rem; }
+      .table-header { padding: 14px 16px; }
+      .stat-card .value { font-size: 1.3rem; }
+    }
+    @media (max-width: 600px) {
+      .title-icon { width: 38px; height: 38px; font-size: 1.1rem; }
+      .chart-canvas-wrap { height: 260px; }
+      .table-scroll { max-height: 380px; }
+      .stat-card .sub-stats { font-size: 0.55rem; gap: 6px; flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= HEADER ================= -->
+  <header class="trends-header">
+    <div class="title-block">
+      <div class="title-icon">📈</div>
+      <div class="title-text">
+        <h1>Trends & Reports</h1>
+        <p>NURSOVOLT · MONITOR 2026</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="exportCsvBtn">💾 Export CSV</button>
+      <button class="btn" id="exportJsonBtn">🔖 Export JSON</button>
+      <button class="btn" id="printBtn">🖨️ Print</button>
+      <button class="btn danger" id="clearBtn">🗑️ Clear</button>
+      <button class="btn" id="backBtn">← Back</button>
+    </div>
+  </header>
+
+  <!-- ================= STATS ================= -->
+  <section class="stats-grid" id="statsGrid"></section>
+
+  <!-- ================= TOOLBAR ================= -->
+  <div class="toolbar">
+    <span class="toolbar-label">Metrics:</span>
+    <div class="toggle-group" id="toggleGroup">
+      <div class="toggle on" data-metric="hr"><span class="dot"></span>HR</div>
+      <div class="toggle on" data-metric="spo2"><span class="dot"></span>SpO2</div>
+      <div class="toggle on" data-metric="rr"><span class="dot"></span>RR</div>
+      <div class="toggle on" data-metric="etco2"><span class="dot"></span>ETCO2</div>
+      <div class="toggle on" data-metric="bp"><span class="dot"></span>BP Sys</div>
+      <div class="toggle on" data-metric="temp"><span class="dot"></span>Temp</div>
+    </div>
+  </div>
+
+  <!-- ================= CHART ================= -->
+  <section class="chart-section">
+    <div class="chart-header">
+      <div class="chart-title">Patient Vitals — Timeline</div>
+      <div class="chart-meta" id="chartMeta">-- readings</div>
+    </div>
+    <div class="chart-canvas-wrap">
+      <canvas id="trendsChart"></canvas>
+      <div class="chart-empty show" id="chartEmpty">
+        <span class="big-icon">📊</span>
+        <span>No trend data yet — run the monitor to collect readings</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TABLE ================= -->
+  <section class="table-section">
+    <div class="table-header">
+      <div class="table-title">Recorded Readings</div>
+      <div class="table-count" id="tableCount">0 entries</div>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th class="center hr">HR</th>
+            <th class="center spo2">SpO2</th>
+            <th class="center rr">RR</th>
+            <th class="center etco2">ETCO2</th>
+            <th class="center bp">BP</th>
+            <th class="center temp">TEMP</th>
+            <th class="center">MAP</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="empty-state" id="tableEmpty">
+        <span class="icon">📋</span>
+        No recorded readings yet
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="trends-footer">
+    Developed by Nour Elkohoky · Nursovolt Monitor 2026
+  </footer>
+
+<script>
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'nursovolt_trends';
+
+  const METRICS = {
+    hr:    { label: 'HR',     unit: 'bpm',   color: '#5eead4', accessor: d => +d.hr,     decimals: 0, min: 30,  max: 200 },
+    spo2:  { label: 'SpO2',   unit: '%',     color: '#fbbf24', accessor: d => +d.spo2,   decimals: 0, min: 60,  max: 100 },
+    rr:    { label: 'RR',     unit: '/min',  color: '#e2e8f0', accessor: d => +d.rr,     decimals: 0, min: 0,   max: 60  },
+    etco2: { label: 'ETCO2',  unit: 'mmHg',  color: '#22d3ee', accessor: d => +d.etco2,  decimals: 0, min: 0,   max: 80  },
+    bp:    { label: 'BP Sys', unit: 'mmHg',  color: '#fb923c', accessor: d => +d.bp_sys, decimals: 0, min: 40,  max: 220 },
+    temp:  { label: 'Temp',   unit: '°C',    color: '#f0abfc', accessor: d => +d.temp,   decimals: 1, min: 32,  max: 43  }
+  };
+
+  const activeMetrics = new Set(Object.keys(METRICS));
+  let rawData = [];
+
+  // ✅ لتخزين مواضع النقاط (عشان hover)
+  let hoverPoints = [];
+
+  // ================= LOAD =================
+  function loadData() {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (!stored) return [];
+      const parsed = JSON.parse(stored);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(d => d && typeof d === 'object');
+    } catch (e) {
+      console.warn('Could not parse trends:', e);
+      return [];
+    }
+  }
+
+  function formatTime(t) { return t || '--:--:--'; }
+
+  // ================= STATS =================
+  function computeStats() {
+    const grid = document.getElementById('statsGrid');
+    grid.innerHTML = '';
+
+    Object.keys(METRICS).forEach(key => {
+      const m = METRICS[key];
+      const values = rawData.map(m.accessor).filter(v => !isNaN(v));
+      const card = document.createElement('div');
+      card.className = `stat-card ${key}`;
+
+      if (values.length === 0) {
+        card.innerHTML = `
+          <div class="label">${m.label}</div>
+          <div class="value-row">
+            <span class="value">--</span>
+            <span class="unit">${m.unit}</span>
+          </div>
+          <div class="sub-stats"><span class="avg">No data</span></div>
+        `;
+      } else {
+        const last = values[values.length - 1];
+        const min = Math.min(...values);
+        const max = Math.max(...values);
+        const avg = values.reduce((a, b) => a + b, 0) / values.length;
+        const dec = m.decimals;
+
+        card.innerHTML = `
+          <div class="label">${m.label}</div>
+          <div class="value-row">
+            <span class="value">${last.toFixed(dec)}</span>
+            <span class="unit">${m.unit}</span>
+          </div>
+          <div class="sub-stats">
+            <span class="down">▼ ${min.toFixed(dec)}</span>
+            <span class="up">▲ ${max.toFixed(dec)}</span>
+            <span class="avg">avg ${avg.toFixed(dec)}</span>
+          </div>
+        `;
+      }
+      grid.appendChild(card);
+    });
+  }
+
+  // ================= TABLE =================
+  function renderTable() {
+    const tbody = document.getElementById('tableBody');
+    const empty = document.getElementById('tableEmpty');
+    const count = document.getElementById('tableCount');
+
+    tbody.innerHTML = '';
+
+    if (rawData.length === 0) {
+      empty.style.display = 'block';
+      count.textContent = '0 entries';
+      return;
+    }
+    empty.style.display = 'none';
+    count.textContent = `${rawData.length} ${rawData.length === 1 ? 'entry' : 'entries'}`;
+
+    const rows = [...rawData].reverse();
+
+    rows.forEach(d => {
+      const tr = document.createElement('tr');
+      const map = Math.round((2 * (+d.bp_dia || 0) + (+d.bp_sys || 0)) / 3);
+      tr.innerHTML = `
+        <td class="time">${formatTime(d.time)}</td>
+        <td class="center hr">${d.hr ?? '--'}</td>
+        <td class="center spo2">${d.spo2 ?? '--'}</td>
+        <td class="center rr">${d.rr ?? '--'}</td>
+        <td class="center etco2">${d.etco2 ?? '--'}</td>
+        <td class="center bp">${d.bp_sys ?? '--'}/${d.bp_dia ?? '--'}</td>
+        <td class="center temp">${(+(d.temp) || 0).toFixed(1)}</td>
+        <td class="center">${map}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ================= CHART =================
+  const canvas = document.getElementById('trendsChart');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const chartEmpty = document.getElementById('chartEmpty');
+  const chartMeta = document.getElementById('chartMeta');
+  const wrap = canvas.parentElement;
+
+  const PAD = { top: 40, right: 130, bottom: 56, left: 60 };
+
+  // ✅ Tooltip DOM element
+  let tooltip = null;
+  function ensureTooltip() {
+    if (tooltip) return;
+    tooltip = document.createElement('div');
+    tooltip.id = 'chartTooltip';
+    tooltip.style.cssText = `
+      position: absolute;
+      pointer-events: none;
+      background: rgba(5,6,10,0.96);
+      border: 1px solid rgba(201,169,97,0.5);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: #f4f1ea;
+      z-index: 20;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      box-shadow: 0 12px 30px -10px rgba(0,0,0,0.9), 0 0 30px -10px rgba(201,169,97,0.5);
+      white-space: nowrap;
+      transform: translate(-50%, -100%);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    `;
+    wrap.appendChild(tooltip);
+  }
+  ensureTooltip();
+
+  // Crosshair state
+  let hoverIndex = -1;
+  let hoverX = 0;
+
+  function resizeChartCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = wrap.clientWidth * dpr;
+    canvas.height = wrap.clientHeight * dpr;
+    canvas.style.width = wrap.clientWidth + 'px';
+    canvas.style.height = wrap.clientHeight + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawChart();
+  }
+
+  function drawChart() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+
+    ctx.fillStyle = '#04060a';
+    ctx.fillRect(0, 0, w, h);
+
+    hoverPoints = [];
+
+    if (rawData.length === 0) {
+      chartEmpty.classList.add('show');
+      chartMeta.textContent = '-- readings';
+      hideTooltip();
+      return;
+    }
+    chartEmpty.classList.remove('show');
+
+    const metricsToShow = Object.keys(METRICS).filter(k => activeMetrics.has(k));
+    if (metricsToShow.length === 0) {
+      chartMeta.textContent = 'No metrics selected';
+      drawGrid(w, h);
+      hideTooltip();
+      return;
+    }
+
+    drawGrid(w, h);
+
+    const chartW = w - PAD.left - PAD.right;
+    const chartH = h - PAD.top - PAD.bottom;
+    const points = rawData.length;
+
+    const xPos = (i) => PAD.left + (points === 1 ? chartW / 2 : (i / (points - 1)) * chartW);
+
+    const endLabels = [];
+
+    metricsToShow.forEach(key => {
+      const m = METRICS[key];
+      const min = m.min;
+      const max = m.max;
+
+      const yPos = (v) => {
+        const clamped = Math.max(min, Math.min(max, v));
+        return PAD.top + chartH - ((clamped - min) / (max - min)) * chartH;
+      };
+
+      // ===== Line =====
+      ctx.beginPath();
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = m.color;
+
+      let started = false;
+      rawData.forEach((d, i) => {
+        const v = m.accessor(d);
+        if (isNaN(v)) return;
+        const x = xPos(i);
+        const y = yPos(v);
+        // ✅ نخزن مواضع النقاط للـ hover
+        hoverPoints.push({ key, metric: m, i, x, y, value: v });
+        if (!started) { ctx.moveTo(x, y); started = true; }
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // ===== Data points =====
+      if (points <= 60) {
+        ctx.fillStyle = m.color;
+        rawData.forEach((d, i) => {
+          const v = m.accessor(d);
+          if (isNaN(v)) return;
+          const x = xPos(i);
+          const y = yPos(v);
+          ctx.beginPath();
+          ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // ===== Last dot + label =====
+      const lastIdx = rawData.length - 1;
+      const lastV = m.accessor(rawData[lastIdx]);
+      if (!isNaN(lastV)) {
+        const x = xPos(lastIdx);
+        const y = yPos(lastV);
+
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = m.color;
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = m.color;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        endLabels.push({ key, m, x, y, value: lastV });
+      }
+    });
+
+    // ===== Resolve end-label overlap =====
+    endLabels.sort((a, b) => a.y - b.y);
+    const LABEL_MIN_GAP = 20;
+    for (let i = 1; i < endLabels.length; i++) {
+      const prev = endLabels[i - 1];
+      const cur = endLabels[i];
+      if (cur.y - prev.y < LABEL_MIN_GAP) cur.y = prev.y + LABEL_MIN_GAP;
+    }
+    const maxLabelY = PAD.top + chartH - 4;
+    for (let i = endLabels.length - 1; i >= 0; i--) {
+      if (endLabels[i].y > maxLabelY) endLabels[i].y = maxLabelY;
+      if (i > 0 && endLabels[i].y - endLabels[i - 1].y < LABEL_MIN_GAP) {
+        endLabels[i - 1].y = endLabels[i].y - LABEL_MIN_GAP;
+      }
+    }
+
+    // ===== Draw end labels =====
+    endLabels.forEach(item => {
+      const { m, x, y, value } = item;
+      const textX = x + 14;
+      const textY = y;
+
+      ctx.beginPath();
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.4;
+      ctx.moveTo(x + 5, textY);
+      ctx.lineTo(textX - 4, textY);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      const label = `${m.label}  ${value.toFixed(m.decimals)} ${m.unit}`;
+      ctx.font = '600 11px "JetBrains Mono", monospace';
+      const metrics = ctx.measureText(label);
+      const bgW = metrics.width + 14;
+      const bgH = 18;
+
+      ctx.fillStyle = 'rgba(5,6,10,0.9)';
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(textX - 6, textY - bgH / 2, bgW, bgH, 4);
+      ctx.fill();
+      ctx.globalAlpha = 0.6;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = m.color;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, textX + 1, textY + 0.5);
+    });
+
+    // ===== X-axis =====
+    ctx.font = '500 10px "JetBrains Mono", monospace';
+    ctx.fillStyle = 'rgba(122,122,133,0.9)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+
+    const maxLabels = 6;
+    const labelStep = Math.max(1, Math.ceil(points / maxLabels));
+    const drawnX = [];
+
+    for (let i = 0; i < points; i += labelStep) {
+      const x = xPos(i);
+      if (drawnX.length && x - drawnX[drawnX.length - 1] < 70) continue;
+      const t = rawData[i].time || '';
+      ctx.fillText(t, x, h - PAD.bottom + 14);
+      drawnX.push(x);
+    }
+    if (points > 0) {
+      const lastX = xPos(points - 1);
+      if (!drawnX.length || lastX - drawnX[drawnX.length - 1] > 40) {
+        const lastT = rawData[points - 1].time || '';
+        ctx.fillText(lastT, lastX, h - PAD.bottom + 14);
+      }
+    }
+
+    // ===== Draw crosshair (if hovering) =====
+    drawCrosshair(w, h, xPos);
+
+    chartMeta.textContent = `${rawData.length} ${rawData.length === 1 ? 'reading' : 'readings'} · last ${rawData[rawData.length - 1].time || '--:--:--'}`;
+  }
+
+  // ✅ رسم خط عمودي عند المؤشر + دوائر على النقاط
+  function drawCrosshair(w, h, xPos) {
+    if (hoverIndex < 0 || rawData.length === 0) return;
+
+    const chartH = h - PAD.top - PAD.bottom;
+    const x = xPos(hoverIndex);
+
+    // Vertical line
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(232,207,141,0.55)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.moveTo(x, PAD.top);
+    ctx.lineTo(x, PAD.top + chartH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Highlight dots for active metrics at that index
+    hoverPoints.forEach(p => {
+      if (p.i !== hoverIndex) return;
+      if (!activeMetrics.has(p.key)) return;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(5,6,10,0.9)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = p.metric.color;
+      ctx.shadowBlur = 14;
+      ctx.shadowColor = p.metric.color;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    });
+  }
+
+  function drawGrid(w, h) {
+    const chartW = w - PAD.left - PAD.right;
+    const chartH = h - PAD.top - PAD.bottom;
+
+    ctx.strokeStyle = 'rgba(201,169,97,0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i <= 10; i++) {
+      const x = PAD.left + (i / 10) * chartW;
+      ctx.moveTo(x, PAD.top);
+      ctx.lineTo(x, PAD.top + chartH);
+    }
+    for (let i = 0; i <= 6; i++) {
+      const y = PAD.top + (i / 6) * chartH;
+      ctx.moveTo(PAD.left, y);
+      ctx.lineTo(PAD.left + chartW, y);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(201,169,97,0.18)';
+    ctx.beginPath();
+    ctx.strokeRect(PAD.left, PAD.top, chartW, chartH);
+  }
+
+  // ✅ polyfill
+  if (!CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+      if (w < 2 * r) r = w / 2;
+      if (h < 2 * r) r = h / 2;
+      this.beginPath();
+      this.moveTo(x + r, y);
+      this.arcTo(x + w, y, x + w, y + h, r);
+      this.arcTo(x + w, y + h, x, y + h, r);
+      this.arcTo(x, y + h, x, y, r);
+      this.arcTo(x, y, x + w, y, r);
+      this.closePath();
+      return this;
+    };
+  }
+
+  // ================= TOOLTIP =================
+  function showTooltip(evt) {
+    if (!tooltip || hoverIndex < 0) { hideTooltip(); return; }
+
+    const d = rawData[hoverIndex];
+    if (!d) { hideTooltip(); return; }
+
+    const rect = wrap.getBoundingClientRect();
+    const relX = evt.clientX - rect.left;
+    const relY = evt.clientY - rect.top;
+
+    // ===== بناء محتوى الـ tooltip =====
+    const lines = [];
+    lines.push(`<div style="color:#e8cf8d;font-weight:700;letter-spacing:1px;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid rgba(201,169,97,0.3);font-size:13px;">⏱ ${d.time || '--:--:--'}</div>`);
+
+    Object.keys(METRICS).forEach(key => {
+      if (!activeMetrics.has(key)) return;
+      const m = METRICS[key];
+      const v = m.accessor(d);
+      if (isNaN(v)) return;
+      lines.push(`
+        <div style="display:flex;justify-content:space-between;gap:16px;line-height:1.5;">
+          <span style="color:${m.color};font-weight:600;">${m.label}</span>
+          <span style="color:#f4f1ea;font-weight:700;">${v.toFixed(m.decimals)} <span style="color:#7a7a85;font-size:10px;">${m.unit}</span></span>
+        </div>
+      `);
+    });
+
+    // MAP
+    if (d.bp_sys && d.bp_dia) {
+      const map = Math.round((2 * (+d.bp_dia) + (+d.bp_sys)) / 3);
+      lines.push(`
+        <div style="display:flex;justify-content:space-between;gap:16px;line-height:1.5;">
+          <span style="color:#c9a961;font-weight:600;">MAP</span>
+          <span style="color:#f4f1ea;font-weight:700;">${map} <span style="color:#7a7a85;font-size:10px;">mmHg</span></span>
+        </div>
+      `);
+    }
+
+    tooltip.innerHTML = lines.join('');
+
+    // ===== الموضع =====
+    // خلي الـ tooltip فوق الماوس بشوي
+    let left = relX;
+    let top = relY - 12;
+
+    // لو قريب من حدود الشارت من فوق، نزّل تحت
+    if (top < 100) {
+      top = relY + 30;
+      tooltip.style.transform = 'translate(-50%, 0)';
+    } else {
+      tooltip.style.transform = 'translate(-50%, -100%)';
+    }
+
+    // لو خارج من اليمين، حرّكه شمال
+    const tipW = tooltip.offsetWidth;
+    if (left + tipW / 2 > rect.width - 10) left = rect.width - tipW / 2 - 10;
+    if (left - tipW / 2 < 10) left = tipW / 2 + 10;
+
+    tooltip.style.left = left + 'px';
+    tooltip.style.top = top + 'px';
+    tooltip.style.opacity = '1';
+  }
+
+  function hideTooltip() {
+    if (tooltip) tooltip.style.opacity = '0';
+  }
+
+  // ================= MOUSE EVENTS on canvas =================
+  function handleMouseMove(e) {
+    if (rawData.length === 0) { hoverIndex = -1; hideTooltip(); return; }
+
+    const rect = wrap.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+
+    const chartW = rect.width - PAD.left - PAD.right;
+    const points = rawData.length;
+    if (points === 0) { hoverIndex = -1; hideTooltip(); return; }
+
+    // أوجد أقرب نقطة على المحور الأفقي
+    let idx;
+    if (points === 1) {
+      idx = 0;
+    } else {
+      const ratio = (mx - PAD.left) / chartW;
+      idx = Math.round(ratio * (points - 1));
+      idx = Math.max(0, Math.min(points - 1, idx));
+    }
+
+    if (idx !== hoverIndex) {
+      hoverIndex = idx;
+      drawChart();
+    }
+    showTooltip(e);
+  }
+
+  function handleMouseLeave() {
+    hoverIndex = -1;
+    hideTooltip();
+    drawChart();
+  }
+
+  canvas.addEventListener('mousemove', handleMouseMove);
+  canvas.addEventListener('mouseleave', handleMouseLeave);
+
+  // Touch support
+  canvas.addEventListener('touchmove', (e) => {
+    if (e.touches.length !== 1) return;
+    e.preventDefault();
+    handleMouseMove({
+      clientX: e.touches[0].clientX,
+      clientY: e.touches[0].clientY
+    });
+  }, { passive: false });
+  canvas.addEventListener('touchend', handleMouseLeave);
+
+  // ================= EXPORT =================
+  function exportCsv() {
+    if (rawData.length === 0) return alert('No data to export.');
+    const header = ['Time', 'HR', 'SpO2', 'RR', 'ETCO2', 'BP_SYS', 'BP_DIA', 'MAP', 'Temp'];
+    const rows = rawData.map(d => {
+      const map = Math.round((2 * (+d.bp_dia || 0) + (+d.bp_sys || 0)) / 3);
+      return [
+        d.time || '',
+        d.hr ?? '',
+        d.spo2 ?? '',
+        d.rr ?? '',
+        d.etco2 ?? '',
+        d.bp_sys ?? '',
+        d.bp_dia ?? '',
+        map,
+        (+(d.temp) || 0).toFixed(1)
+      ].join(',');
+    });
+    const csv = [header.join(','), ...rows].join('\n');
+    downloadFile(csv, `nursovolt_trends_${Date.now()}.csv`, 'text/csv');
+  }
+
+  function exportJson() {
+    if (rawData.length === 0) return alert('No data to export.');
+    const json = JSON.stringify(rawData, null, 2);
+    downloadFile(json, `nursovolt_trends_${Date.now()}.json`, 'application/json');
+  }
+
+  function downloadFile(content, filename, mime) {
+    const blob = new Blob([content], { type: mime });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  // ================= EVENTS =================
+  document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+  document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  document.getElementById('backBtn').addEventListener('click', () => {
+    if (window.history.length > 1) window.history.back();
+    else window.close();
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    if (rawData.length === 0) return alert('No data to clear.');
+    if (!confirm('Delete all recorded trends? This cannot be undone.')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    rawData = [];
+    refreshAll();
+  });
+
+  document.getElementById('toggleGroup').addEventListener('click', (e) => {
+    const t = e.target.closest('.toggle');
+    if (!t) return;
+    const metric = t.dataset.metric;
+    if (!metric) return;
+    if (activeMetrics.has(metric)) {
+      activeMetrics.delete(metric);
+      t.classList.remove('on');
+    } else {
+      activeMetrics.add(metric);
+      t.classList.add('on');
+    }
+    drawChart();
+  });
+
+  window.addEventListener('resize', () => {
+    resizeChartCanvas();
+  });
+
+  // ================= REFRESH =================
+  function refreshAll() {
+    rawData = loadData();
+    computeStats();
+    renderTable();
+    resizeChartCanvas();
+  }
+
+  refreshAll();
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshAll();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (window.history.length > 1) window.history.back();
+    }
+  });
+
+  console.log('=== NURSOVOLT TRENDS READY (v3 — tooltip) ===');
+})();
+</script>
+<!-- Nursovolt (c) 2026 Nour Elkohoky. Licensed copy: NV-COPY-2026-CA48-4607-2A48. See LICENSE. -->
+</body>
+</html>

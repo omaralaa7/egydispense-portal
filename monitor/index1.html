@@ -1,0 +1,3001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="author" content="Nour Elkohoky">
+<meta name="copyright" content="Copyright (c) 2026 Nour Elkohoky. All rights reserved.">
+<meta name="nursovolt-copy" content="NV-COPY-2026-CA48-4607-2A48">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>Nursovolt Monitor 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Cairo:wght@400;600;700;900&family=Great+Vibes&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-0: #05060a;
+      --ink: #f4f1ea;
+      --ink-dim: #b5b3ad;
+      --muted: #7a7a85;
+      --gold: #c9a961;
+      --gold-hi: #e8cf8d;
+      --line: rgba(201,169,97,0.22);
+      --line-hi: rgba(201,169,97,0.55);
+      --alarm: #ff5566;
+      --alarm-deep: #ff2244;
+    }
+
+    .panel::-webkit-scrollbar, body::-webkit-scrollbar { width: 0; background: transparent; }
+    .panel, body { scrollbar-width: none; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #05060a;
+      background-image:
+        radial-gradient(1100px 700px at 15% 10%, rgba(201,169,97,0.05), transparent 55%),
+        radial-gradient(900px 700px at 90% 95%, rgba(80, 60, 140, 0.04), transparent 60%);
+      background-attachment: fixed;
+      font-family: 'Inter', 'Cairo', system-ui, sans-serif;
+      overflow-x: hidden;
+      color: var(--ink);
+      min-height: 100vh;
+      position: relative;
+    }
+
+    body.night-mode { filter: brightness(0.6) contrast(0.9); background: #000; }
+    body.beige-glow .canvas-wrapper, body.beige-glow .panel, body.beige-glow .clock,
+    body.beige-glow .control-btn, body.beige-glow .small-btn,
+    body.beige-glow #muteToggleBtn, body.beige-glow #refreshBtn, body.beige-glow #undoBtn,
+    body.beige-glow #exitBtn, body.beige-glow .vital-card, body.beige-glow .bp-inputs input,
+    body.beige-glow .event-log, body.beige-glow #nameSpan, body.beige-glow .volume-control button,
+    body.beige-glow .patient-info input, body.beige-glow .modal-content {
+      border-color: #e8cf8d !important;
+      box-shadow: 0 0 18px rgba(232,207,141,0.3) !important;
+    }
+    body.beige-glow .clock { color: #e8cf8d; text-shadow: 0 0 10px rgba(232,207,141,0.5); }
+    button, .vital-card, input, .bp-inputs input, .control-btn { touch-action: manipulation; }
+
+    .version-badge {
+      position: fixed;
+      top: 8px; left: 8px;
+      z-index: 999999;
+      background: rgba(201,169,97,0.15);
+      border: 1px solid rgba(201,169,97,0.4);
+      color: var(--gold-hi);
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      pointer-events: none;
+      opacity: 0.7;
+    }
+
+    #hiddenWaveSpeedPanel {
+      position: fixed; right: 14px; bottom: 104px; z-index: 99990;
+      width: 230px; padding: 12px 14px; border-radius: 12px;
+      background: rgba(5, 6, 10, 0.94); border: 1px solid rgba(201,169,97,0.55);
+      color: var(--gold-hi); font-family: 'Inter', 'Cairo', sans-serif; font-size: 12px;
+    }
+    #hiddenWaveSpeedPanel[hidden] { display: none; }
+    #hiddenWaveSpeedPanel .hwsp-title { font-weight: 700; letter-spacing: 0.08em; margin-bottom: 8px; }
+    #hiddenWaveSpeedPanel input[type="range"] { width: 100%; }
+    #hiddenWaveSpeedPanel .hwsp-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    #hiddenWaveSpeedPanel #waveSpeedValue { min-width: 48px; font-weight: 700; }
+    #hiddenWaveSpeedPanel button { flex: 1; padding: 5px 8px; border-radius: 8px; cursor: pointer;
+      background: rgba(201,169,97,0.15); border: 1px solid rgba(201,169,97,0.55); color: var(--gold-hi); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 3fr 1fr;
+      gap: 14px;
+      padding: 18px;
+      min-height: 100vh;
+      align-items: start;
+      position: relative;
+      z-index: 1;
+    }
+    .canvas-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: sticky;
+      top: 18px;
+      align-self: start;
+      max-height: calc(100vh - 36px);
+    }
+    .canvas-wrapper {
+      position: relative;
+      background: #0a0c12;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 15px 30px -18px rgba(0,0,0,0.7);
+      cursor: pointer;
+      overflow: hidden;
+      transition: border-color 0.3s ease, transform 0.3s ease;
+    }
+    .canvas-wrapper:hover { border-color: var(--line-hi); transform: translateY(-2px); }
+    .canvas-wrapper:active { transform: scale(0.995); }
+    canvas { display: block; width: 100%; height: auto; background: #04060a; border-radius: 12px; }
+    .canvas-wrapper::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background-image:
+        linear-gradient(rgba(201,169,97,0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(201,169,97,0.05) 1px, transparent 1px);
+      background-size: 24px 24px;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .label {
+      position: absolute;
+      top: 12px; left: 16px;
+      color: var(--gold-hi);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      background: rgba(5, 6, 10, 0.9);
+      padding: 4px 12px;
+      border-left: 2px solid var(--gold);
+      border-radius: 4px;
+      z-index: 3;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+    .canvas-wrapper.alarm { animation: redFlash 1s infinite; border-color: var(--alarm); }
+    @keyframes redFlash {
+      0%, 100% { box-shadow: 0 0 10px rgba(255,85,102,0.5); border-color: var(--alarm); }
+      50%      { box-shadow: 0 0 24px rgba(255,34,68,0.9); border-color: var(--alarm-deep); }
+    }
+    .signal-quality {
+      position: absolute;
+      top: 14px; right: 16px;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #5eead4;
+      box-shadow: 0 0 8px #5eead4;
+      z-index: 4;
+    }
+    .signal-quality.medium { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
+    .signal-quality.poor { background: #ff5566; box-shadow: 0 0 8px #ff5566; }
+
+    .panel {
+      background: rgba(10, 12, 18, 0.9);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      box-shadow: 0 25px 50px -25px rgba(0,0,0,0.9);
+      margin-bottom: 100px;
+      position: relative;
+    }
+    .panel::before {
+      content: '';
+      position: absolute;
+      top: 14px; right: 14px;
+      width: 20px; height: 20px;
+      border-top: 1px solid var(--gold);
+      border-right: 1px solid var(--gold);
+      border-radius: 0 6px 0 0;
+      opacity: 0.6;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(201,169,97,0.15);
+      margin-bottom: 2px;
+    }
+    .dev-photo-wrap {
+      position: relative;
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid var(--gold);
+      box-shadow:
+        0 0 0 3px rgba(201,169,97,0.12),
+        0 0 18px rgba(201,169,97,0.45),
+        0 8px 20px -8px rgba(0,0,0,0.9);
+      flex-shrink: 0;
+      transition: transform 0.35s ease, box-shadow 0.35s ease;
+      background: linear-gradient(135deg, #c9a961, #e8cf8d);
+    }
+    .dev-photo-wrap:hover {
+      transform: scale(1.06);
+      box-shadow:
+        0 0 0 3px rgba(201,169,97,0.2),
+        0 0 28px rgba(201,169,97,0.7),
+        0 8px 20px -8px rgba(0,0,0,0.9);
+    }
+    .dev-photo-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .dev-photo-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #c9a961, #e8cf8d);
+      color: #05060a;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 44px;
+      font-weight: 600;
+      font-style: italic;
+    }
+    .dev-photo-wrap.fallback .dev-photo-fallback { display: flex; }
+    .dev-photo-wrap.fallback .dev-photo-img { display: none; }
+
+    .dev-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+    .dev-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-weight: 500;
+      font-size: 1.15rem;
+      color: var(--gold-hi);
+      letter-spacing: 0.5px;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dev-role {
+      font-size: 0.62rem;
+      letter-spacing: 2.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+
+    .clock {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.4rem;
+      font-weight: 500;
+      font-style: italic;
+      text-align: center;
+      background: rgba(5, 6, 10, 0.7);
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      color: var(--gold-hi);
+      letter-spacing: 4px;
+      text-shadow: 0 0 12px rgba(201,169,97,0.4);
+      width: 100%;
+      margin-bottom: 4px;
+    }
+
+    #muteToggleBtn, #refreshBtn, #undoBtn, #exitBtn, .vol-btn {
+      background: rgba(5, 6, 10, 0.75);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--gold-hi);
+      transition: color 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      padding: 12px 8px;
+      width: 100%;
+    }
+    #muteToggleBtn:hover, #refreshBtn:hover,
+    #undoBtn:hover, .vol-btn:hover {
+      background: var(--gold);
+      color: #05060a;
+      border-color: var(--gold-hi);
+    }
+    #exitBtn { color: #ff8080; border-color: rgba(255,128,128,0.3); }
+    #exitBtn:hover { background: #ff5566; color: #fff; border-color: #ff5566; }
+
+    .button-stack { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-bottom: 4px; }
+    .button-row { display: flex; gap: 8px; width: 100%; }
+    .button-row button { flex: 1; }
+    .volume-control {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      background: rgba(5, 6, 10, 0.7);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 6px 8px;
+      margin-top: 2px;
+    }
+    .vol-btn { flex: 1; padding: 8px 4px; font-size: 0.65rem; width: auto; letter-spacing: 1.5px; }
+    .vol-indicator {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--gold-hi);
+      background: rgba(0,0,0,0.6);
+      padding: 4px 10px;
+      border-radius: 6px;
+      min-width: 52px;
+      text-align: center;
+      border: 1px solid rgba(201,169,97,0.2);
+      letter-spacing: 1px;
+    }
+
+    .vital-card {
+      background: linear-gradient(135deg, rgba(20, 22, 30, 0.9) 0%, rgba(12, 14, 20, 0.95) 100%);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: border-color 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .vital-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 3px; height: 100%;
+      background: linear-gradient(180deg, var(--gold) 0%, transparent 100%);
+      opacity: 0.4;
+    }
+    .vital-card:hover { border-color: var(--line-hi); }
+    .vital-label {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ink-dim);
+      text-transform: uppercase;
+      letter-spacing: 3px;
+    }
+    .vital-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.9rem;
+      font-weight: 500;
+      letter-spacing: -0.5px;
+    }
+    .vital-unit { font-family: 'Inter', sans-serif; font-size: 0.68rem; color: var(--muted); margin-right: 6px; }
+    #hr-big    { color: #5eead4; }
+    #spo2-big  { color: #fbbf24; }
+    #rr-big    { color: #e2e8f0; }
+    #etco2-big { color: #22d3ee; }
+    #bp-big    { color: #fb923c; }
+    #temp-big  { color: #f0abfc; }
+
+    .vital-card.alarm { animation: cardRedPulse 1s infinite; border-color: var(--alarm); }
+    @keyframes cardRedPulse {
+      0%, 100% { box-shadow: 0 0 8px rgba(255,85,102,0.4); border-color: var(--alarm); }
+      50%      { box-shadow: 0 0 20px rgba(255,34,68,0.9); border-color: var(--alarm-deep); }
+    }
+
+    .vital-card + input[type=range] { margin-top: 8px; }
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, rgba(201,169,97,0.3), rgba(201,169,97,0.1));
+      border-radius: 10px;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px; height: 14px;
+      background: radial-gradient(circle at 30% 30%, var(--gold-hi), var(--gold));
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(201,169,97,0.6);
+    }
+    input[type=range]::-moz-range-thumb {
+      width: 14px; height: 14px; border: none;
+      background: var(--gold); border-radius: 50%; cursor: pointer;
+    }
+
+    .bp-inputs { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+    .bp-inputs input {
+      flex: 1;
+      background: rgba(5, 6, 10, 0.8);
+      border: 1px solid var(--line);
+      color: #fb923c;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1rem;
+      padding: 6px 8px;
+      text-align: center;
+      border-radius: 8px;
+    }
+    .bp-inputs input:focus { outline: none; border-color: var(--gold-hi); }
+    .bp-inputs span { color: var(--gold); font-weight: 300; }
+    .button-pair { display: flex; gap: 8px; margin: 4px 0; }
+    .button-pair button { flex: 1; }
+
+    .control-btn, .small-btn {
+      padding: 12px;
+      background: rgba(5, 6, 10, 0.8);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: var(--gold-hi);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 2.5px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .control-btn:hover, .small-btn:hover {
+      background: rgba(201,169,97,0.15);
+      border-color: var(--gold-hi);
+      color: #fff;
+    }
+    #codeBlue {
+      background: rgba(80,10,20,0.6);
+      border-color: rgba(255,85,102,0.5);
+      color: #ff8899;
+      letter-spacing: 3px;
+      font-weight: 700;
+    }
+    #codeBlue:hover { background: #b8232f; color: #fff; border-color: #ff5566; }
+
+    .control-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+      background: rgba(5, 6, 10, 0.95);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      margin-bottom: 6px;
+    }
+    .control-panel.show { display: flex; }
+    .control-panel hr { border: none; border-top: 1px solid rgba(201,169,97,0.15); margin: 4px 0; }
+    .control-panel > div:not(.button-group) {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 0.95rem;
+      font-style: italic;
+      color: var(--gold);
+      letter-spacing: 1px;
+      margin-top: 4px;
+    }
+    .button-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .button-group button {
+      flex: 1 0 auto;
+      padding: 9px 10px;
+      background: rgba(10, 12, 18, 0.9);
+      border: 1px solid rgba(201,169,97,0.2);
+      border-radius: 8px;
+      color: var(--ink-dim);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.68rem;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.2s ease;
+    }
+    .button-group button:hover {
+      background: rgba(201,169,97,0.15);
+      border-color: var(--gold-hi);
+      color: var(--gold-hi);
+    }
+
+    #homeBtn {
+      border-color: rgba(255,128,128,0.4) !important;
+      color: #ff8899 !important;
+    }
+    #homeBtn:hover {
+      background: rgba(255,85,102,0.15) !important;
+      border-color: #ff5566 !important;
+      color: #fff !important;
+    }
+
+    .event-log {
+      background: rgba(5, 6, 10, 0.85);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 14px;
+      max-height: 110px;
+      overflow-y: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
+      color: var(--ink-dim);
+      line-height: 1.6;
+    }
+    .event-log div { border-bottom: 1px solid rgba(201,169,97,0.08); padding: 3px 0; }
+    .event-log div:last-child { border-bottom: none; }
+    .event-log div::before { content: '▸ '; color: var(--gold); opacity: 0.7; }
+
+    .patient-info {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: rgba(5, 6, 10, 0.7);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .patient-info input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(10, 12, 18, 0.9);
+      border: 1px solid rgba(201,169,97,0.18);
+      color: var(--ink);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.75rem;
+    }
+    .patient-info input::placeholder {
+      color: var(--muted);
+      font-size: 0.68rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    .patient-info input:focus { outline: none; border-color: var(--gold-hi); }
+    .map-display {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--gold);
+      margin-right: 8px;
+    }
+
+    .name-container {
+      position: fixed;
+      bottom: 20px;
+      left: 0;
+      width: 100%;
+      text-align: center;
+      z-index: 10000;
+    }
+    #nameSpan {
+      display: inline-block;
+      background: rgba(5, 6, 10, 0.9);
+      padding: 12px 34px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      cursor: pointer;
+      color: var(--gold-hi);
+      line-height: 1.5;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.25rem;
+      font-style: italic;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+      box-shadow: 0 15px 30px -18px rgba(0,0,0,0.9);
+      transition: all 0.3s ease;
+      user-select: none;
+    }
+    #nameSpan:hover {
+      background: rgba(20, 22, 30, 0.95);
+      border-color: var(--gold);
+      transform: translateY(-2px);
+    }
+    .explode { animation: explodeNow 1s ease-out forwards; }
+    @keyframes explodeNow {
+      0%   { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(2.5); }
+    }
+
+    .alarm-bar {
+      position: fixed;
+      bottom: 0; left: 0;
+      width: 100%;
+      background: linear-gradient(90deg, rgba(40,0,8,0.95), rgba(80,0,15,0.95), rgba(40,0,8,0.95));
+      border-top: 2px solid var(--alarm);
+      color: #ffbbaa;
+      text-align: center;
+      padding: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      transform: translateY(100%);
+      transition: transform 0.35s ease;
+      z-index: 20000;
+    }
+    .alarm-bar.show { transform: translateY(0); }
+
+    .message {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(5, 6, 10, 0.95);
+      border: 1px solid var(--gold);
+      color: var(--gold-hi);
+      padding: 14px 32px;
+      border-radius: 12px;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+      z-index: 10001;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.2rem;
+      font-style: italic;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+    }
+    .message.show { opacity: 1; }
+
+    .dev-credit {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(201,169,97,0.15);
+      text-align: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 0.85rem;
+      font-style: italic;
+      color: var(--gold);
+      letter-spacing: 2px;
+      opacity: 0.75;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.9);
+      z-index: 30000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .modal-content {
+      background: #0f1117;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 28px 24px;
+      max-width: 480px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      color: var(--ink);
+      font-family: 'Inter', sans-serif;
+      box-shadow: 0 40px 80px -30px rgba(0,0,0,1);
+    }
+    .modal-content h3 {
+      margin-bottom: 22px;
+      text-align: center;
+      color: var(--gold-hi);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.8rem;
+      font-style: italic;
+      font-weight: 500;
+      letter-spacing: 2px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(201,169,97,0.15);
+    }
+    .modal-content label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 10px 0;
+      font-size: 0.78rem;
+      color: var(--ink-dim);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    .modal-content input {
+      width: 90px;
+      background: rgba(5, 6, 10, 0.9);
+      border: 1px solid rgba(201,169,97,0.25);
+      color: var(--gold-hi);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+    .modal-content input:focus { outline: none; border-color: var(--gold-hi); }
+    .modal-content button {
+      margin-top: 18px;
+      background: linear-gradient(135deg, var(--gold-hi) 0%, var(--gold) 100%);
+      border: none;
+      color: #05060a;
+      padding: 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      width: 100%;
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: 0.8rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+    #closeModalBtn {
+      background: transparent !important;
+      border: 1px solid var(--line) !important;
+      color: var(--muted) !important;
+      margin-top: 8px !important;
+    }
+
+    .floating-photo {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 99999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    .floating-photo.show { opacity: 1; pointer-events: auto; }
+
+    .fp-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 6, 10, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      cursor: pointer;
+    }
+
+    .fp-particles {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .fp-side-panel {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 90px;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 0.8s ease 0.4s;
+      pointer-events: none;
+      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 15%, #000 85%, transparent 100%);
+      mask-image: linear-gradient(180deg, transparent 0%, #000 15%, #000 85%, transparent 100%);
+    }
+    .fp-side-left { left: 0; }
+    .fp-side-right { right: 0; }
+    .floating-photo.show .fp-side-panel { opacity: 1; }
+
+    .fp-side-panel canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: transparent;
+      border-radius: 0;
+    }
+
+    .fp-content {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: scale(0.3);
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 2;
+    }
+    .floating-photo.show .fp-content { transform: scale(1); }
+
+    .photo-stage {
+      position: relative;
+      width: 320px;
+      height: 320px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .photo-clip {
+      position: relative;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 4px solid var(--gold);
+      box-shadow:
+        0 0 0 8px rgba(201,169,97,0.15),
+        0 0 60px rgba(201,169,97,0.6),
+        0 0 120px rgba(201,169,97,0.35),
+        0 30px 60px -20px rgba(0,0,0,0.9);
+      z-index: 2;
+      animation: photoFloat 4s ease-in-out infinite;
+      cursor: pointer;
+      background: linear-gradient(135deg, #c9a961, #e8cf8d);
+      filter: blur(20px) brightness(1.4);
+      transition: filter 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .floating-photo.show .photo-clip {
+      filter: blur(0px) brightness(1);
+    }
+    .photo-clip img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-fallback {
+      width: 100%;
+      height: 100%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #c9a961, #e8cf8d);
+      color: #05060a;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 130px;
+      font-weight: 600;
+      font-style: italic;
+    }
+    .photo-clip.fallback .photo-fallback { display: flex; }
+    .photo-clip.fallback img { display: none; }
+
+    .corner-bracket {
+      position: absolute;
+      width: 32px;
+      height: 32px;
+      border: 2px solid var(--gold);
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+      filter: drop-shadow(0 0 8px rgba(201,169,97,0.65));
+      transition:
+        opacity 0.7s ease 0.3s,
+        transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s;
+    }
+    .cb-tl { top: -18px; left: -18px; border-right: none; border-bottom: none; border-radius: 12px 0 0 0; transform: translate(-20px, -20px) scale(0.5); }
+    .cb-tr { top: -18px; right: -18px; border-left: none; border-bottom: none; border-radius: 0 12px 0 0; transform: translate(20px, -20px) scale(0.5); }
+    .cb-bl { bottom: -18px; left: -18px; border-right: none; border-top: none; border-radius: 0 0 0 12px; transform: translate(-20px, 20px) scale(0.5); }
+    .cb-br { bottom: -18px; right: -18px; border-left: none; border-top: none; border-radius: 0 0 12px 0; transform: translate(20px, 20px) scale(0.5); }
+    .floating-photo.show .corner-bracket {
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+      animation: cbGlow 2.8s ease-in-out 1.2s infinite;
+    }
+    @keyframes cbGlow {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(201,169,97,0.6)); }
+      50%      { filter: drop-shadow(0 0 18px rgba(232,207,141,1)); }
+    }
+
+    .hud-ring {
+      position: absolute;
+      top: 50%; left: 50%;
+      border-radius: 50%;
+      pointer-events: none;
+      border: 1px solid transparent;
+    }
+    .ring-1 { width: 360px; height: 360px; margin-left: -180px; margin-top: -180px; border-top-color: var(--gold); border-right-color: var(--gold-hi); animation: spinRing 8s linear infinite; opacity: 0.75; z-index: 3; }
+    .ring-2 { width: 400px; height: 400px; margin-left: -200px; margin-top: -200px; border-bottom-color: var(--gold); border-left-color: rgba(232,207,141,0.5); animation: spinRing 12s linear infinite reverse; opacity: 0.55; z-index: 3; }
+    .ring-3 { width: 440px; height: 440px; margin-left: -220px; margin-top: -220px; border: 1px dashed rgba(201,169,97,0.32); animation: spinRing 20s linear infinite; opacity: 0.5; z-index: 3; }
+    @keyframes spinRing { to { transform: rotate(360deg); } }
+    @keyframes photoFloat {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-12px); }
+    }
+
+    .photo-signature {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin-top: 12px;
+    }
+    .sig-label {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.6rem;
+      letter-spacing: 8px;
+      color: var(--gold);
+      text-transform: uppercase;
+      opacity: 0.85;
+      min-height: 1rem;
+      display: flex;
+      gap: 2px;
+    }
+    .sig-label .kinetic-letter {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(-8px) scale(0.6);
+      filter: blur(6px);
+      transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .sig-label .kinetic-letter.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+    }
+
+    .sig-name {
+      font-family: 'Great Vibes', cursive;
+      font-size: 2.6rem;
+      color: var(--gold-hi);
+      line-height: 1;
+      text-shadow:
+        0 0 20px rgba(201,169,97,0.6),
+        0 0 40px rgba(201,169,97,0.3);
+      min-height: 2.8rem;
+      padding: 0 10px;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .sig-name.show { opacity: 1; transform: translateY(0); }
+
+    .sig-line {
+      width: 180px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin-top: 2px;
+      transform: scaleX(0);
+      transition: transform 0.8s ease 0.3s;
+    }
+    .floating-photo.show .sig-line { transform: scaleX(1); }
+
+    .photo-waveform {
+      margin-top: 14px;
+      width: 340px !important;
+      height: 44px !important;
+      background: rgba(5,6,10,0.55);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.6s ease 0.8s, transform 0.6s ease 0.8s;
+      box-shadow: 0 0 20px -8px rgba(201,169,97,0.3) inset;
+    }
+    .floating-photo.show .photo-waveform { opacity: 1; transform: translateY(0); }
+
+    .photo-vitals {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.5s ease 1.2s, transform 0.5s ease 1.2s;
+    }
+    .floating-photo.show .photo-vitals { opacity: 1; transform: translateY(0); }
+    .pv-item {
+      background: rgba(5,6,10,0.88);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-width: 76px;
+      box-shadow: 0 8px 20px -8px rgba(0,0,0,0.9), 0 0 0 1px rgba(201,169,97,0.1) inset;
+    }
+    .pv-label {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.5rem;
+      letter-spacing: 3px;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .pv-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .pv-item.hr .pv-value    { color: #5eead4; }
+    .pv-item.spo2 .pv-value  { color: #fbbf24; }
+    .pv-item.temp .pv-value  { color: #f0abfc; }
+
+    .fp-qr {
+      position: absolute;
+      bottom: 24px;
+      right: 24px;
+      width: 110px;
+      height: 110px;
+      padding: 8px;
+      background: rgba(5,6,10,0.9);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      z-index: 10;
+      opacity: 0;
+      transform: scale(0.7) rotate(-8deg);
+      transition: opacity 0.7s ease 1.4s, transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 1.4s;
+      box-shadow: 0 12px 30px -10px rgba(0,0,0,0.9), 0 0 30px -10px rgba(201,169,97,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .floating-photo.show .fp-qr {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+    .fp-qr img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 6px;
+    }
+    .fp-qr::after {
+      content: 'SCAN';
+      position: absolute;
+      bottom: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.5rem;
+      letter-spacing: 4px;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .fp-close {
+      position: absolute;
+      top: 26px; right: 26px;
+      width: 46px; height: 46px;
+      border-radius: 50%;
+      background: rgba(5,6,10,0.85);
+      border: 1px solid var(--line);
+      color: var(--gold-hi);
+      font-size: 1.15rem;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 11;
+      line-height: 1;
+    }
+    .fp-close:hover {
+      background: var(--gold);
+      color: #05060a;
+      border-color: var(--gold-hi);
+      transform: scale(1.1) rotate(90deg);
+    }
+
+    .trend-arrow {
+      display: inline-block;
+      font-size: 0.7rem;
+      margin-left: 6px;
+      vertical-align: middle;
+      opacity: 0.9;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      animation: arrowPop 0.3s ease;
+    }
+    @keyframes arrowPop {
+      0% { transform: scale(0.5); opacity: 0; }
+      60% { transform: scale(1.3); }
+      100% { transform: scale(1); opacity: 0.9; }
+    }
+
+    body.compact-mode .panel { padding: 14px 10px; gap: 8px; }
+    body.compact-mode .vital-card { padding: 6px 12px; }
+    body.compact-mode .canvas-column { gap: 6px; }
+    body.compact-mode .grid { gap: 8px; padding: 10px; }
+    body.compact-mode .vital-value { font-size: 1.5rem; }
+    body.compact-mode .button-stack { gap: 4px; }
+
+    body.no-animations *,
+    body.no-animations *::before,
+    body.no-animations *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+
+    body.theme-emerald {
+      --gold: #10b981; --gold-hi: #34d399;
+      --line: rgba(16,185,129,0.22); --line-hi: rgba(16,185,129,0.55);
+      background-image:
+        radial-gradient(1100px 700px at 15% 10%, rgba(16,185,129,0.06), transparent 55%),
+        radial-gradient(900px 700px at 90% 95%, rgba(52,211,153,0.04), transparent 60%);
+    }
+    body.theme-sapphire {
+      --gold: #3b82f6; --gold-hi: #60a5fa;
+      --line: rgba(59,130,246,0.22); --line-hi: rgba(59,130,246,0.55);
+      background-image:
+        radial-gradient(1100px 700px at 15% 10%, rgba(59,130,246,0.06), transparent 55%),
+        radial-gradient(900px 700px at 90% 95%, rgba(96,165,250,0.04), transparent 60%);
+    }
+    body.theme-ruby {
+      --gold: #dc2626; --gold-hi: #f87171;
+      --line: rgba(220,38,38,0.25); --line-hi: rgba(248,113,113,0.6);
+      background-image:
+        radial-gradient(1100px 700px at 15% 10%, rgba(220,38,38,0.07), transparent 55%),
+        radial-gradient(900px 700px at 90% 95%, rgba(248,113,113,0.04), transparent 60%);
+    }
+    body.theme-amethyst {
+      --gold: #a855f7; --gold-hi: #c084fc;
+      --line: rgba(168,85,247,0.22); --line-hi: rgba(192,132,252,0.55);
+      background-image:
+        radial-gradient(1100px 700px at 15% 10%, rgba(168,85,247,0.07), transparent 55%),
+        radial-gradient(900px 700px at 90% 95%, rgba(192,132,252,0.04), transparent 60%);
+    }
+    body.theme-rosegold {
+      --gold: #f9a8d4; --gold-hi: #fbcfe8;
+      --line: rgba(249,168,212,0.22); --line-hi: rgba(251,207,232,0.55);
+      background-image:
+        radial-gradient(1100px 700px at 15% 10%, rgba(249,168,212,0.06), transparent 55%),
+        radial-gradient(900px 700px at 90% 95%, rgba(253,164,175,0.04), transparent 60%);
+    }
+    body.theme-beige {
+      --bg-0: #f5ede0; --ink: #2a2015; --ink-dim: #6b5c47; --muted: #8b7355;
+      --gold: #8b6f47; --gold-hi: #a67c52;
+      --line: rgba(139,111,71,0.28); --line-hi: rgba(166,124,82,0.6);
+      background: #f5ede0;
+      background-image:
+        radial-gradient(1100px 700px at 15% 10%, rgba(201,169,97,0.15), transparent 55%),
+        radial-gradient(900px 700px at 90% 95%, rgba(139,111,71,0.08), transparent 60%);
+    }
+    body.theme-beige .panel, body.theme-beige .canvas-wrapper {
+      background: rgba(255,250,240,0.9);
+      box-shadow: 0 25px 50px -25px rgba(139,111,71,0.3);
+    }
+    body.theme-beige .canvas-wrapper { background: #fffaf0; }
+    body.theme-beige canvas { background: #fdfaf4; }
+    body.theme-beige .vital-card {
+      background: linear-gradient(135deg, rgba(255,250,240,1), rgba(245,237,224,1));
+    }
+    body.theme-beige .clock, body.theme-beige #muteToggleBtn,
+    body.theme-beige #refreshBtn, body.theme-beige #undoBtn, body.theme-beige .control-btn,
+    body.theme-beige .small-btn, body.theme-beige .event-log, body.theme-beige .patient-info,
+    body.theme-beige .bp-inputs input, body.theme-beige .vol-indicator,
+    body.theme-beige .volume-control, body.theme-beige .control-panel {
+      background: rgba(255,250,240,0.85);
+      color: var(--ink);
+    }
+    body.theme-beige .label { background: rgba(255,250,240,0.9); color: var(--gold-hi); }
+    body.theme-beige #nameSpan { background: rgba(255,250,240,0.9); }
+    body.theme-beige .button-group button { background: rgba(255,250,240,0.9); color: var(--ink-dim); }
+    body.theme-beige .patient-info input { background: rgba(255,250,240,0.95); color: var(--ink); }
+    body.theme-beige #nameSpan, body.theme-beige .clock { color: var(--gold-hi); }
+
+    body.theme-cyber {
+      --gold: #22d3ee; --gold-hi: #67e8f9;
+      --line: rgba(34,211,238,0.25); --line-hi: rgba(103,232,249,0.6);
+      background-image:
+        radial-gradient(1100px 700px at 15% 10%, rgba(34,211,238,0.08), transparent 55%),
+        radial-gradient(900px 700px at 90% 95%, rgba(103,232,249,0.05), transparent 60%);
+    }
+    body.theme-night {
+      --gold: #666; --gold-hi: #999;
+      --line: rgba(102,102,102,0.2); --line-hi: rgba(153,153,153,0.45);
+      background: #000;
+      background-image: none;
+    }
+    body.theme-night .panel, body.theme-night .canvas-wrapper {
+      box-shadow: 0 15px 30px -20px rgba(0,0,0,0.9);
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; padding: 12px; gap: 10px; }
+      .canvas-column { position: static; max-height: none; }
+      .panel { margin-bottom: 90px; padding: 16px 12px; }
+      .vital-value { font-size: 1.6rem; }
+      .clock { font-size: 1.8rem; }
+      #nameSpan { font-size: 1rem; padding: 10px 22px; }
+      .dev-photo-wrap { width: 50px; height: 50px; }
+      .dev-photo-fallback { font-size: 28px; }
+      .dev-name { font-size: 1rem; }
+      .fp-side-panel { width: 55px; }
+    }
+    @media (max-width: 700px) {
+      .floating-photo { padding: 12px; overflow-y: auto; align-items: flex-start; padding-top: 40px; }
+      .photo-stage, .photo-clip { width: 220px; height: 220px; }
+      .photo-clip { border-width: 3px; }
+      .photo-fallback { font-size: 90px; }
+      .ring-1 { width: 250px; height: 250px; margin-left: -125px; margin-top: -125px; }
+      .ring-2 { width: 280px; height: 280px; margin-left: -140px; margin-top: -140px; }
+      .ring-3 { width: 310px; height: 310px; margin-left: -155px; margin-top: -155px; }
+      .corner-bracket { width: 24px; height: 24px; border-width: 2px; }
+      .cb-tl { top: -12px; left: -12px; }
+      .cb-tr { top: -12px; right: -12px; }
+      .cb-bl { bottom: -12px; left: -12px; }
+      .cb-br { bottom: -12px; right: -12px; }
+      .sig-name { font-size: 2rem; min-height: 2.2rem; }
+      .sig-label { font-size: 0.5rem; letter-spacing: 5px; }
+      .photo-waveform { width: 260px !important; height: 40px !important; }
+      .photo-vitals { gap: 8px; }
+      .pv-item { padding: 7px 10px; min-width: 64px; }
+      .pv-value { font-size: 0.85rem; }
+      .pv-label { font-size: 0.45rem; letter-spacing: 2px; }
+      .fp-close { top: 14px; right: 14px; width: 40px; height: 40px; }
+      .fp-qr { width: 80px; height: 80px; bottom: 14px; right: 14px; padding: 5px; }
+      .fp-qr::after { font-size: 0.4rem; letter-spacing: 2px; bottom: -14px; }
+      .fp-side-panel { width: 40px; }
+    }
+
+    /* ============================================
+       CINEMATIC ENTRY — Intro Screen
+    ============================================ */
+    #cinematicIntro {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      transition: opacity 1s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    #cinematicIntro.fade-out-intro {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #cinematicIntro.hidden {
+      display: none;
+    }
+    .intro-ecg-wrap {
+      position: relative;
+      width: min(600px, 80vw);
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .intro-ecg-wrap::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(201,169,97,0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(201,169,97,0.06) 1px, transparent 1px);
+      background-size: 20px 20px;
+      opacity: 0.5;
+      border-radius: 12px;
+    }
+    .intro-ecg {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+    }
+    .intro-scanline {
+      position: absolute;
+      top: 20%;
+      bottom: 20%;
+      width: 2px;
+      background: linear-gradient(180deg, transparent 0%, var(--gold-hi) 50%, transparent 100%);
+      box-shadow: 0 0 12px var(--gold-hi), 0 0 24px var(--gold);
+      left: 0;
+      z-index: 2;
+      animation: introScan 3s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+    }
+    @keyframes introScan {
+      0% { left: 0; opacity: 0; }
+      5% { opacity: 1; }
+      95% { opacity: 1; }
+      100% { left: 100%; opacity: 0; }
+    }
+    .intro-brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 500;
+      font-size: clamp(32px, 5vw, 56px);
+      letter-spacing: 6px;
+      color: var(--ink);
+      text-shadow: 0 0 30px rgba(201,169,97,0.4);
+    }
+    .intro-brand .intro-letter {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(20px) scale(0.7);
+      filter: blur(8px);
+      animation: introLetterIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes introLetterIn {
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: blur(0);
+      }
+    }
+    .intro-brand em {
+      font-style: italic;
+      color: var(--gold);
+    }
+    .intro-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 8px;
+      color: var(--muted);
+      text-transform: uppercase;
+      opacity: 0;
+      animation: introSubIn 0.8s ease 1.8s forwards;
+    }
+    @keyframes introSubIn {
+      to { opacity: 0.9; }
+    }
+    .intro-line {
+      width: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      animation: introLineGrow 1.2s cubic-bezier(0.22, 1, 0.36, 1) 1.5s forwards;
+    }
+    @keyframes introLineGrow {
+      to { width: 220px; }
+    }
+    .intro-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold-hi);
+      box-shadow: 0 0 16px var(--gold-hi), 0 0 32px var(--gold);
+      opacity: 0;
+      animation: introPulseIn 0.5s ease 0.5s forwards, introDotBeat 1s ease-in-out 0.5s infinite;
+    }
+    @keyframes introPulseIn {
+      to { opacity: 1; }
+    }
+    @keyframes introDotBeat {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 16px var(--gold-hi), 0 0 32px var(--gold); }
+      50%      { transform: scale(1.4); box-shadow: 0 0 24px var(--gold-hi), 0 0 48px var(--gold); }
+    }
+    .intro-skip {
+      position: absolute;
+      bottom: 30px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 3px;
+      color: var(--muted);
+      text-transform: uppercase;
+      opacity: 0;
+      animation: introSubIn 0.6s ease 2.2s forwards;
+    }
+  </style>
+</head>
+<body>
+  <!-- ============================================
+     CINEMATIC INTRO
+============================================ -->
+<div id="cinematicIntro">
+  <div class="intro-pulse"></div>
+
+  <div class="intro-ecg-wrap">
+    <svg class="intro-ecg" viewBox="0 0 600 120" preserveAspectRatio="none" fill="none">
+      <path id="introEcgPath"
+            stroke="var(--ecg-color, #5eead4)"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d=""/>
+    </svg>
+    <div class="intro-scanline"></div>
+  </div>
+
+  <div class="intro-brand" id="introBrand"></div>
+  <div class="intro-line"></div>
+  <div class="intro-sub">Clinical Monitoring System</div>
+  <div class="intro-skip">Click anywhere to skip</div>
+</div>
+<div class="version-badge">V1</div>
+<div id="hiddenWaveSpeedPanel" hidden>
+  <div class="hwsp-title">Wave Speed</div>
+  <input type="range" id="waveSpeedRange" min="0.5" max="2" step="0.05" value="1">
+  <div class="hwsp-row"><span id="waveSpeedValue">1.00x</span><button type="button" id="waveSpeedReset">Reset</button><button type="button" id="waveSpeedClose">Close</button></div>
+</div>
+
+<div style="display: none;">
+  <audio id="beepSound" preload="auto" src="beep.mp3"></audio>
+  <audio id="alarmSound" preload="auto" src="alarm.mp3" loop></audio>
+</div>
+
+<div class="grid">
+  <div class="canvas-column">
+    <div class="canvas-wrapper" id="ecg-wrapper" onclick="zoomWave('ecg')">
+      <canvas id="ecg"></canvas>
+      <div class="label">ECG II</div>
+      <div class="signal-quality" id="ecg-quality"></div>
+    </div>
+    <div class="canvas-wrapper" id="pleth-wrapper" onclick="zoomWave('pleth')">
+      <canvas id="pleth"></canvas>
+      <div class="label">Pleth</div>
+      <div class="signal-quality" id="pleth-quality"></div>
+    </div>
+    <div class="canvas-wrapper" id="resp-wrapper" onclick="zoomWave('resp')">
+      <canvas id="resp"></canvas>
+      <div class="label">RESP</div>
+      <div class="signal-quality" id="resp-quality"></div>
+    </div>
+    <div class="canvas-wrapper" id="capno-wrapper" onclick="zoomWave('capno')">
+      <canvas id="capno"></canvas>
+      <div class="label">ETCO2</div>
+      <div class="signal-quality" id="capno-quality"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <div class="dev-photo-wrap" id="headerPhotoWrap">
+        <img alt="Developer" class="dev-photo-img" id="headerPhotoImg">
+        <div class="dev-photo-fallback">N</div>
+      </div>
+      <div class="dev-info">
+        <span class="dev-name">Nour Elkohoky</span>
+        <span class="dev-role">Developer</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="vital-card" id="hr-card"><span class="vital-label">HR</span><span id="hr-value-wrap"><span class="vital-value" id="hr-big">80</span><span class="vital-unit">bpm</span></span></div>
+      <input type="range" id="hr" min="30" max="180" value="80">
+    </div>
+    <div>
+      <div class="vital-card" id="spo2-card"><span class="vital-label">SpO2</span><span id="spo2-value-wrap"><span class="vital-value" id="spo2-big">98</span><span class="vital-unit">%</span></span></div>
+      <input type="range" id="sp" min="70" max="100" value="98">
+    </div>
+    <div>
+      <div class="vital-card" id="rr-card"><span class="vital-label">RR</span><span id="rr-value-wrap"><span class="vital-value" id="rr-big">16</span><span class="vital-unit">/min</span></span></div>
+      <input type="range" id="rr" min="4" max="40" value="16">
+    </div>
+    <div>
+      <div class="vital-card" id="etco2-card"><span class="vital-label">ETCO2</span><span id="etco2-value-wrap"><span class="vital-value" id="etco2-big">35</span><span class="vital-unit">mmHg</span></span></div>
+      <input type="range" id="et" min="10" max="60" value="35">
+    </div>
+    <div>
+      <div class="vital-card" id="bp-card"><span class="vital-label">BP</span><span><span class="vital-value" id="bp-big">120/80</span><span class="vital-unit">mmHg</span><span class="map-display" id="map-value">(MAP 93)</span></span></div>
+      <div class="bp-inputs"><input type="number" id="bp-sys" min="60" max="200" value="120"><span>/</span><input type="number" id="bp-dia" min="30" max="130" value="80"></div>
+    </div>
+    <div>
+      <div class="vital-card" id="temp-card"><span class="vital-label">TEMP</span><span id="temp-value-wrap"><span class="vital-value" id="temp-big">37.0</span><span class="vital-unit">°C</span></span></div>
+      <input type="range" id="temp" min="34" max="42" value="37" step="0.1">
+    </div>
+
+    <div class="clock" id="liveClock">--:--:--</div>
+    <div class="button-stack">
+      <button id="muteToggleBtn">SOUND ON</button>
+      <div class="volume-control">
+        <button class="vol-btn" id="volDownBtn">VOL -</button>
+        <span class="vol-indicator" id="volPercent">50%</span>
+        <button class="vol-btn" id="volUpBtn">VOL +</button>
+      </div>
+      <button id="refreshBtn">REFRESH</button>
+      <div class="button-row">
+        <button id="undoBtn">UNDO</button>
+        <button id="exitBtn">EXIT</button>
+      </div>
+    </div>
+
+    <div class="event-log" id="eventLog"></div>
+
+    <div class="patient-info">
+      <input type="text" id="patientName" placeholder="Name">
+      <input type="text" id="patientAge" placeholder="Age">
+      <input type="text" id="patientRoom" placeholder="Room">
+      <input type="text" id="patientDiagnosis" placeholder="Diagnosis">
+    </div>
+
+    <div class="button-pair">
+      <button class="small-btn" id="freezeAll">Freeze All</button>
+      <button class="small-btn" id="unfreezeAll">Unfreeze All</button>
+    </div>
+
+    <button class="control-btn" id="codeBlue">CODE BLUE</button>
+    <button class="control-btn" id="controlToggle">CONTROL</button>
+
+    <div class="control-panel" id="controlPanel">
+      <div class="button-group">
+        <button id="ecgFreezeBtn">Freeze ECG</button>
+        <button id="plethFreezeBtn">Freeze Pleth</button>
+        <button id="respFreezeBtn">Freeze Resp</button>
+        <button id="capnoFreezeBtn">Freeze ETCO2</button>
+      </div>
+      <hr>
+      <div>ECG Scenarios:</div>
+      <div class="button-group">
+        <button data-ecg="normal">Normal Sinus</button>
+        <button data-ecg="vf">VF</button>
+        <button data-ecg="vt">VT</button>
+        <button data-ecg="asystole">Asystole</button>
+        <button data-ecg="af">AF</button>
+        <button data-ecg="flutter">Flutter</button>
+      </div>
+      <hr>
+      <div>Respiratory Scenarios:</div>
+      <div class="button-group">
+        <button id="respNormalBtn">Normal Resp</button>
+        <button id="respKussmaulBtn">Kussmaul Resp</button>
+        <button id="respCheyneBtn">Cheyne-Stokes</button>
+      </div>
+      <hr>
+      <div>Modules:</div>
+      <div class="button-group">
+        <button id="openReportsBtn">Trends</button>
+        <button id="openAboutBtn">About</button>
+        <button id="openLicenceBtn">Licence</button>
+      </div>
+      <hr>
+      <div>Advanced:</div>
+      <div class="button-group">
+        <button id="setAlarmLimitsBtn">Set Alarm Limits</button>
+        <button id="exportCSVBtn">Export CSV</button>
+      </div>
+      <hr>
+      <div>Themes:</div>
+      <div class="button-group">
+        <button id="beigeGlowBtn">Beige Glow ON</button>
+        <button id="nightModeBtn">Night Mode OFF</button>
+      </div>
+      <hr>
+      <div>Navigation:</div>
+      <div class="button-group">
+        <button id="homeBtn">Back to Home</button>
+      </div>
+      <hr>
+      <div class="button-group">
+        <button id="resetNormalBtn">Reset All to Normal</button>
+      </div>
+    </div>
+
+    <div class="dev-credit">Developed by Nour Elkohoky</div>
+  </div>
+</div>
+
+<div id="floatingPhoto" class="floating-photo">
+  <div class="fp-backdrop" id="fpBackdrop"></div>
+  <canvas class="fp-particles" id="fpParticles"></canvas>
+
+  <div class="fp-side-panel fp-side-left">
+    <canvas id="fpStreamLeft"></canvas>
+  </div>
+  <div class="fp-side-panel fp-side-right">
+    <canvas id="fpStreamRight"></canvas>
+  </div>
+
+  <button class="fp-close" id="fpClose" aria-label="Close">✕</button>
+
+  <div class="fp-qr" id="fpQr">
+    <img id="fpQrImg" alt="QR Code">
+  </div>
+
+  <div class="fp-content">
+    <div class="photo-stage" id="photoStage">
+      <div class="hud-ring ring-1"></div>
+      <div class="hud-ring ring-2"></div>
+      <div class="hud-ring ring-3"></div>
+
+      <div class="corner-bracket cb-tl"></div>
+      <div class="corner-bracket cb-tr"></div>
+      <div class="corner-bracket cb-bl"></div>
+      <div class="corner-bracket cb-br"></div>
+
+      <div class="photo-clip" id="photoClip">
+        <img alt="Developer" id="floatingPhotoImg">
+        <div class="photo-fallback">N</div>
+      </div>
+    </div>
+
+    <div class="photo-signature">
+      <span class="sig-label" id="sigLabel"></span>
+      <span class="sig-name" id="sigName">Nour Elkohoky</span>
+      <span class="sig-line"></span>
+    </div>
+
+    <canvas class="photo-waveform" id="photoWaveform" width="340" height="44"></canvas>
+
+    <div class="photo-vitals">
+      <div class="pv-item hr">
+        <span class="pv-label">HR</span>
+        <span class="pv-value" id="pvHR">--</span>
+      </div>
+      <div class="pv-item spo2">
+        <span class="pv-label">SpO2</span>
+        <span class="pv-value" id="pvSPO2">--</span>
+      </div>
+      <div class="pv-item temp">
+        <span class="pv-label">TEMP</span>
+        <span class="pv-value" id="pvTemp">--</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="name-container">
+  <span id="nameSpan">Nursovolt-Monitor2026</span>
+</div>
+<div class="message" id="welcomeMessage">"Developer Nour Elkohoky"</div>
+<div class="alarm-bar" id="alarmBar"></div>
+
+<div id="alarmModal" class="modal">
+  <div class="modal-content">
+    <h3>Adjust Alarm Limits</h3>
+    <label>HR Min: <input type="number" id="limitHrMin" value="60"></label>
+    <label>HR Max: <input type="number" id="limitHrMax" value="100"></label>
+    <label>SpO2 Min: <input type="number" id="limitSpo2Min" value="92"></label>
+    <label>SpO2 Max: <input type="number" id="limitSpo2Max" value="100"></label>
+    <label>RR Min: <input type="number" id="limitRrMin" value="12"></label>
+    <label>RR Max: <input type="number" id="limitRrMax" value="20"></label>
+    <label>ETCO2 Min: <input type="number" id="limitEtMin" value="35"></label>
+    <label>ETCO2 Max: <input type="number" id="limitEtMax" value="45"></label>
+    <label>SYS Min: <input type="number" id="limitSysMin" value="90"></label>
+    <label>SYS Max: <input type="number" id="limitSysMax" value="140"></label>
+    <label>DIA Min: <input type="number" id="limitDiaMin" value="60"></label>
+    <label>DIA Max: <input type="number" id="limitDiaMax" value="90"></label>
+    <label>Temp Min: <input type="number" id="limitTempMin" value="36" step="0.1"></label>
+    <label>Temp Max: <input type="number" id="limitTempMax" value="38" step="0.1"></label>
+    <button id="saveLimitsBtn">Save</button>
+    <button id="closeModalBtn">Close</button>
+  </div>
+</div>
+
+<script>
+// ======================================================
+//  LOAD SETTINGS FIRST
+// ======================================================
+const SETTINGS = {
+  userName:       localStorage.getItem('nursovolt_user_name') || 'Nour Elkohoky',
+  userRole:       localStorage.getItem('nursovolt_user_role') || 'Developer',
+  userHospital:   localStorage.getItem('nursovolt_user_hospital') || '',
+  defaultTheme:   localStorage.getItem('nursovolt_default_theme') || 'obsidian',
+  animations:     localStorage.getItem('nursovolt_animations') !== 'false',
+  compact:        localStorage.getItem('nursovolt_compact') === 'true',
+  alarmVolume:    parseFloat(localStorage.getItem('nursovolt_alarm_volume')) || 50,
+  autoSound:      localStorage.getItem('nursovolt_auto_sound') !== 'false',
+  alarmType:      localStorage.getItem('nursovolt_alarm_type') || 'classic',
+  saveInterval:   parseInt(localStorage.getItem('nursovolt_save_interval')) || 90,
+  maxReadings:    parseInt(localStorage.getItem('nursovolt_max_readings')) || 120,
+  language:       localStorage.getItem('nursovolt_language') || 'en',
+  timeFormat:     localStorage.getItem('nursovolt_time_format') || '24',
+  trendArrows:    localStorage.getItem('nursovolt_trend_arrows') === 'true',
+  autoOpenReports:localStorage.getItem('nursovolt_auto_open_reports') !== 'false'
+};
+
+function applyTheme(theme) {
+  document.body.classList.remove(
+    'theme-obsidian', 'theme-emerald', 'theme-sapphire', 'theme-ruby',
+    'theme-amethyst', 'theme-rosegold', 'theme-beige', 'theme-cyber', 'theme-night'
+  );
+  if (theme && theme !== 'obsidian') {
+    document.body.classList.add('theme-' + theme);
+  }
+}
+applyTheme(SETTINGS.defaultTheme);
+
+if (SETTINGS.compact) document.body.classList.add('compact-mode');
+if (!SETTINGS.animations) document.body.classList.add('no-animations');
+
+(function() {
+
+  console.log('=== NURSOVOLT V1 START ===');
+
+  // ======================================================
+  //  CINEMATIC INTRO
+  // ======================================================
+  (function cinematicIntro() {
+    const intro = document.getElementById('cinematicIntro');
+    const path = document.getElementById('introEcgPath');
+    const brand = document.getElementById('introBrand');
+    if (!intro || !path || !brand) return;
+
+    const noAnim = document.body.classList.contains('no-animations');
+    if (noAnim) {
+      intro.classList.add('hidden');
+      return;
+    }
+
+    const brandText = 'NURSOVOLT';
+    brand.innerHTML = '';
+    for (let i = 0; i < brandText.length; i++) {
+      const ch = brandText[i];
+      const span = document.createElement('span');
+      span.className = 'intro-letter';
+      if (ch === 'O') {
+        span.innerHTML = '<em>O</em>';
+      } else {
+        span.textContent = ch;
+      }
+      span.style.animationDelay = (0.4 + i * 0.08) + 's';
+      brand.appendChild(span);
+    }
+
+    const W = 600, H = 120, midY = H / 2;
+    const points = [];
+    function g(x, m, s, a) { return a * Math.exp(-((x - m) ** 2) / (2 * s * s)); }
+
+    const totalBeats = 3;
+    const beatWidth = W / totalBeats;
+    const step = 2;
+
+    for (let x = 0; x <= W; x += step) {
+      const localX = x % beatWidth;
+      const p = localX / beatWidth;
+      let y = midY;
+      y -= g(p, 0.18, 0.025, 8);
+      y += g(p, 0.31, 0.008, 5);
+      y -= g(p, 0.335, 0.006, 45);
+      y += g(p, 0.36, 0.009, 14);
+      y -= g(p, 0.55, 0.05, 10);
+      points.push([x, y]);
+    }
+
+    const totalDuration = 2800;
+    const startTime = performance.now();
+
+    function drawPath() {
+      const elapsed = performance.now() - startTime;
+      const progress = Math.min(elapsed / totalDuration, 1);
+      const pointCount = Math.floor(points.length * progress);
+
+      if (pointCount > 0) {
+        let pathStr = `M ${points[0][0]} ${points[0][1]}`;
+        for (let i = 1; i < pointCount; i++) {
+          pathStr += ` L ${points[i][0]} ${points[i][1]}`;
+        }
+        path.setAttribute('d', pathStr);
+      }
+
+      if (progress < 1) {
+        requestAnimationFrame(drawPath);
+      }
+    }
+    drawPath();
+
+    const dismissTimer = setTimeout(dismissIntro, 3500);
+
+    function dismissIntro() {
+      clearTimeout(dismissTimer);
+      intro.classList.add('fade-out-intro');
+      setTimeout(() => intro.classList.add('hidden'), 1000);
+    }
+
+    intro.addEventListener('click', dismissIntro);
+
+    const skipKey = (e) => {
+      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+        dismissIntro();
+        document.removeEventListener('keydown', skipKey);
+      }
+    };
+    document.addEventListener('keydown', skipKey);
+  })();
+
+  const beepSound = document.getElementById('beepSound');
+  const alarmSound = document.getElementById('alarmSound');
+  let currentVolume = SETTINGS.alarmVolume / 100;
+  let audioEnabled = false;
+  let audioUnlockPromise = null;
+  let muted = false;
+  let beepTimer = null;
+  let alarmPlaying = false;
+
+  let HR = 80, SPO2 = 98, RR = 16, ET = 35;
+  let BP_SYS = 120, BP_DIA = 80;
+  let TEMP = 37.0;
+  let respMode = 'normal';
+  let currentECG = 'normal';
+
+
+  let initialState = { HR:80, SPO2:98, RR:16, ET:35, BP_SYS:120, BP_DIA:80, TEMP:37.0, respMode:'normal', currentECG:'normal' };
+
+  const devNameEl = document.querySelector('.dev-name');
+  const devRoleEl = document.querySelector('.dev-role');
+  if (devNameEl) devNameEl.textContent = SETTINGS.userName;
+  if (devRoleEl) devRoleEl.textContent = SETTINGS.userRole;
+
+  if (SETTINGS.language === 'ar') {
+    document.documentElement.lang = 'ar';
+    document.documentElement.dir = 'rtl';
+  }
+
+  let eventLog = [];
+  function addEvent(msg) {
+    let time = new Date().toLocaleTimeString('en-GB', { hour12: false });
+    eventLog.unshift(`[${time}] ${msg}`);
+    if (eventLog.length > 10) eventLog.pop();
+    document.getElementById('eventLog').innerHTML = eventLog.map(e => `<div>${e}</div>`).join('');
+  }
+
+  function setVolume(vol) {
+    currentVolume = Math.min(1, Math.max(0, vol));
+    beepSound.volume = currentVolume;
+    alarmSound.volume = currentVolume;
+    document.getElementById('volPercent').innerText = Math.round(currentVolume * 100) + '%';
+  }
+  setVolume(SETTINGS.alarmVolume / 100);
+
+  function unlockAudioContext() {
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return false;
+      const audioCtx = new AudioContext();
+      if (audioCtx.state === 'suspended') {
+        return audioCtx.resume().then(() => {
+          const buffer = audioCtx.createBuffer(1, 1, 22050);
+          const source = audioCtx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(audioCtx.destination);
+          source.start(0);
+          return true;
+        }).catch(() => false);
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function enableAudio() {
+    if (audioEnabled) return Promise.resolve(true);
+    if (audioUnlockPromise) return audioUnlockPromise;
+    // Silent unlock attempt: play at zero volume, then restore, so a
+    // successful autoplay unlock does not emit an unsynced beep.
+    beepSound.volume = 0;
+    let playAttempt;
+    try { playAttempt = beepSound.play(); } catch (e) { playAttempt = Promise.reject(e); }
+    audioUnlockPromise = Promise.resolve(playAttempt).then(() => {
+      beepSound.pause(); beepSound.currentTime = 0; beepSound.volume = currentVolume;
+      audioEnabled = true;
+      updateBeepInterval();
+      const alarmActive = document.getElementById('alarmBar').classList.contains('show');
+      if (alarmActive) updateAlarmSound(true);
+      return true;
+    }).catch(async () => {
+      beepSound.volume = currentVolume;
+      const unlocked = await unlockAudioContext();
+      if (unlocked) {
+        audioEnabled = true;
+        updateBeepInterval();
+        return true;
+      }
+      return false;
+    }).then((ok) => { audioUnlockPromise = null; return ok; });
+    return audioUnlockPromise;
+  }
+
+  // The beep is triggered by the ECG drawing phase itself (see drawChannel),
+  // not by an independent timer, so sound and the R peak cannot drift apart.
+  let lastEcgBeepKey = '';
+  function ecgBeepPhase() {
+    switch (currentECG) {
+      case 'vt': return 0.10;
+      default: return 0.35; // normal / AF / flutter / VF: QRS phase in the waveform functions
+    }
+  }
+  function playSyncedBeep() {
+    if (!audioEnabled || muted || HR <= 0 || currentECG === 'asystole') return;
+    beepSound.currentTime = 0;
+    beepSound.play().catch(() => {});
+  }
+  function updateBeepInterval() {
+    // Kept as the reset hook used by rhythm/HR controls: re-arm phase sync
+    // for the new rhythm/rate instead of starting a separate beep clock.
+    if (beepTimer) { clearInterval(beepTimer); beepTimer = null; }
+    lastEcgBeepKey = '';
+  }
+
+  function updateAlarmSound(active) {
+    if (!audioEnabled || muted) {
+      if (alarmPlaying) { alarmSound.pause(); alarmSound.currentTime = 0; alarmPlaying = false; }
+      return;
+    }
+    if (SETTINGS.alarmType === 'silent') {
+      if (alarmPlaying) { alarmSound.pause(); alarmSound.currentTime = 0; alarmPlaying = false; }
+      return;
+    }
+    if (active) {
+      if (!alarmPlaying) {
+        alarmSound.volume = currentVolume;
+        if (SETTINGS.alarmType === 'soft') alarmSound.volume = currentVolume * 0.4;
+        if (SETTINGS.alarmType === 'urgent') {
+          alarmSound.volume = Math.min(1, currentVolume * 1.3);
+          alarmSound.playbackRate = 1.4;
+        } else {
+          alarmSound.playbackRate = 1;
+        }
+        alarmSound.play().catch(() => {});
+        alarmPlaying = true;
+      }
+    } else {
+      if (alarmPlaying) { alarmSound.pause(); alarmSound.currentTime = 0; alarmPlaying = false; }
+    }
+  }
+
+  function toggleMute() {
+    muted = !muted;
+    document.getElementById('muteToggleBtn').innerText = muted ? 'SOUND OFF' : 'SOUND ON';
+    if (muted) {
+      if (beepTimer) { clearInterval(beepTimer); beepTimer = null; }
+      if (alarmPlaying) { alarmSound.pause(); alarmSound.currentTime = 0; alarmPlaying = false; }
+    } else {
+      if (!audioEnabled) enableAudio().then(() => { updateBeepInterval(); });
+      else updateBeepInterval();
+    }
+  }
+
+  document.getElementById('refreshBtn').addEventListener('click', () => location.reload());
+  document.getElementById('undoBtn').addEventListener('click', () => {
+    HR = initialState.HR; SPO2 = initialState.SPO2; RR = initialState.RR; ET = initialState.ET;
+    BP_SYS = initialState.BP_SYS; BP_DIA = initialState.BP_DIA; TEMP = initialState.TEMP;
+    respMode = initialState.respMode; currentECG = initialState.currentECG;
+    updateAlerts(); addEvent('Undo to initial state'); updateBeepInterval();
+  });
+  document.getElementById('exitBtn').addEventListener('click', () => {
+    if (confirm('Are you sure you want to exit the application?')) { window.close(); }
+  });
+  document.getElementById('volUpBtn').addEventListener('click', () => setVolume(currentVolume + 0.1));
+  document.getElementById('volDownBtn').addEventListener('click', () => setVolume(currentVolume - 0.1));
+
+  let beigeGlowActive = false;
+  function toggleBeigeGlow() {
+    beigeGlowActive = !beigeGlowActive;
+    const btn = document.getElementById('beigeGlowBtn');
+    if (beigeGlowActive) { document.body.classList.add('beige-glow'); btn.innerText = 'Beige Glow OFF'; }
+    else { document.body.classList.remove('beige-glow'); btn.innerText = 'Beige Glow ON'; }
+  }
+  let nightModeActive = false;
+  function toggleNightMode() {
+    nightModeActive = !nightModeActive;
+    const btn = document.getElementById('nightModeBtn');
+    if (nightModeActive) { document.body.classList.add('night-mode'); btn.innerText = 'Night Mode ON'; }
+    else { document.body.classList.remove('night-mode'); btn.innerText = 'Night Mode OFF'; }
+    addEvent(`Night mode ${nightModeActive ? 'enabled' : 'disabled'}`);
+  }
+
+  let lastValues = { HR, SPO2, RR, ET, TEMP };
+  function applyGlitch(element) {
+    element.style.animation = 'none'; element.offsetHeight;
+    element.style.animation = 'glitch 0.3s ease-out';
+  }
+  const style = document.createElement('style');
+  style.innerHTML = `@keyframes glitch { 0% { opacity:1; } 20% { opacity:0.8; } 40% { opacity:0.9; } 60% { opacity:1; } }`;
+  document.head.appendChild(style);
+
+  function updateMAP() {
+    let map = Math.round((2*BP_DIA + BP_SYS)/3);
+    document.getElementById('map-value').innerText = `(MAP ${map})`;
+  }
+
+  function updateTrendArrow(elementId, current, previous) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    const parent = el.parentElement;
+    const old = parent.querySelector('.trend-arrow');
+    if (old) old.remove();
+    if (current === previous) return;
+    const arrow = document.createElement('span');
+    arrow.className = 'trend-arrow';
+    if (current > previous) {
+      arrow.textContent = '▲';
+      arrow.style.color = '#5eead4';
+    } else {
+      arrow.textContent = '▼';
+      arrow.style.color = '#ff8899';
+    }
+    parent.appendChild(arrow);
+    setTimeout(() => { if (arrow.parentElement) arrow.remove(); }, 2500);
+  }
+
+  let alarmLimits = {
+    hrMin: 60, hrMax: 100, spo2Min: 92, spo2Max: 100,
+    rrMin: 12, rrMax: 20, etMin: 35, etMax: 45,
+    sysMin: 90, sysMax: 140, diaMin: 60, diaMax: 90,
+    tempMin: 36, tempMax: 38
+  };
+
+  function updateAlerts() {
+    if (SETTINGS.trendArrows) {
+      if (HR !== lastValues.HR) updateTrendArrow('hr-big', HR, lastValues.HR);
+      if (SPO2 !== lastValues.SPO2) updateTrendArrow('spo2-big', SPO2, lastValues.SPO2);
+      if (RR !== lastValues.RR) updateTrendArrow('rr-big', RR, lastValues.RR);
+      if (ET !== lastValues.ET) updateTrendArrow('etco2-big', ET, lastValues.ET);
+      if (TEMP !== lastValues.TEMP) updateTrendArrow('temp-big', TEMP, lastValues.TEMP);
+    }
+
+    if (HR !== lastValues.HR) { applyGlitch(document.getElementById('hr-big')); lastValues.HR = HR; }
+    if (SPO2 !== lastValues.SPO2) { applyGlitch(document.getElementById('spo2-big')); lastValues.SPO2 = SPO2; }
+    if (RR !== lastValues.RR) { applyGlitch(document.getElementById('rr-big')); lastValues.RR = RR; }
+    if (ET !== lastValues.ET) { applyGlitch(document.getElementById('etco2-big')); lastValues.ET = ET; }
+    lastValues.TEMP = TEMP;
+
+    document.getElementById('hr-big').innerText = HR;
+    document.getElementById('spo2-big').innerText = SPO2;
+    document.getElementById('rr-big').innerText = RR;
+    document.getElementById('etco2-big').innerText = ET;
+    document.getElementById('bp-big').innerHTML = `${BP_SYS}/${BP_DIA}`;
+    document.getElementById('temp-big').innerText = TEMP.toFixed(1);
+    updateMAP();
+    document.getElementById('hr').value = HR;
+    document.getElementById('sp').value = SPO2;
+    document.getElementById('rr').value = RR;
+    document.getElementById('et').value = ET;
+    document.getElementById('temp').value = TEMP;
+    document.getElementById('bp-sys').value = BP_SYS;
+    document.getElementById('bp-dia').value = BP_DIA;
+
+    const alarmBar = document.getElementById('alarmBar');
+    let msgs = []; let alarmActive = false;
+    if (HR > alarmLimits.hrMax || HR < alarmLimits.hrMin) { msgs.push(HR > alarmLimits.hrMax ? 'Tachycardia' : 'Bradycardia'); alarmActive = true; }
+    if (SPO2 < alarmLimits.spo2Min) { msgs.push(SPO2 < 90 ? 'Severe Hypoxia' : 'Hypoxia'); alarmActive = true; }
+    if (RR > alarmLimits.rrMax || RR < alarmLimits.rrMin) { msgs.push(RR > alarmLimits.rrMax ? 'Tachypnea' : 'Bradypnea'); alarmActive = true; }
+    if (ET > alarmLimits.etMax || ET < alarmLimits.etMin) { msgs.push(ET > alarmLimits.etMax ? 'Hypercapnia' : 'Hypocapnia'); alarmActive = true; }
+    if (BP_SYS > alarmLimits.sysMax || BP_SYS < alarmLimits.sysMin || BP_DIA > alarmLimits.diaMax || BP_DIA < alarmLimits.diaMin) { msgs.push('BP abnormal'); alarmActive = true; }
+    if (TEMP > alarmLimits.tempMax || TEMP < alarmLimits.tempMin) { msgs.push(TEMP > alarmLimits.tempMax ? 'Fever' : 'Hypothermia'); alarmActive = true; }
+
+    const wrappers = ['ecg-wrapper', 'pleth-wrapper', 'resp-wrapper', 'capno-wrapper'];
+    const cards = ['hr-card', 'spo2-card', 'rr-card', 'etco2-card', 'bp-card', 'temp-card'];
+    if (alarmActive) {
+      wrappers.forEach(id => document.getElementById(id).classList.add('alarm'));
+      cards.forEach(id => document.getElementById(id).classList.add('alarm'));
+      alarmBar.innerText = '⚠ ' + msgs.join(' • ') + ' ⚠';
+      alarmBar.classList.add('show');
+    } else {
+      wrappers.forEach(id => document.getElementById(id).classList.remove('alarm'));
+      cards.forEach(id => document.getElementById(id).classList.remove('alarm'));
+      alarmBar.classList.remove('show');
+    }
+    updateAlarmSound(alarmActive);
+
+    try {
+      localStorage.setItem('nursovolt_monitor_state', JSON.stringify({
+        HR: HR,
+        SPO2: SPO2,
+        currentECG: currentECG,
+        timestamp: Date.now()
+      }));
+    } catch(e) {}
+  }
+
+
+  // ======================================================
+  //  💾 TREND SAVING — كل 90 ثانية (دقيقة ونص)
+  // ======================================================
+  function saveCurrentReading() {
+    try {
+      let trends = JSON.parse(localStorage.getItem('nursovolt_trends') || '[]');
+      let now = new Date();
+      let timeStr = now.toLocaleTimeString('en-GB', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      });
+
+      let entry = {
+        time: timeStr,
+        hr: HR,
+        spo2: SPO2,
+        rr: RR,
+        etco2: ET,
+        bp_sys: BP_SYS,
+        bp_dia: BP_DIA,
+        temp: TEMP,
+        timestamp: now.getTime()
+      };
+
+      // ✅ منع التكرار الزائد: لو نفس القيم ونفس الدقيقة تقريباً، متسجلش
+      if (trends.length > 0) {
+        const last = trends[trends.length - 1];
+        const sameValues =
+          last.hr === HR && last.spo2 === SPO2 && last.rr === RR &&
+          last.etco2 === ET && last.bp_sys === BP_SYS &&
+          last.bp_dia === BP_DIA && last.temp === TEMP;
+        const tooSoon = last.timestamp && (now.getTime() - last.timestamp) < 85000;
+
+        if (sameValues && tooSoon) {
+          console.log('⏭️ Skipped duplicate reading (same values, too soon)');
+          return;
+        }
+      }
+
+      trends.push(entry);
+      if (trends.length > SETTINGS.maxReadings) trends.shift();
+      localStorage.setItem('nursovolt_trends', JSON.stringify(trends));
+      console.log('✅ Trend saved @ ' + timeStr, entry);
+    } catch (e) {
+      console.warn('Save error:', e);
+    }
+  }
+
+  // ✅ احفظ قراءة فوراً عند فتح البرنامج (بعد 1.5 ثانية)
+  setTimeout(() => saveCurrentReading(), 1500);
+
+  // ✅ ثم احفظ كل 90 ثانية (دقيقة ونص)
+  setInterval(saveCurrentReading, SETTINGS.saveInterval * 1000);
+  console.log(`⏱️ Auto-save interval: ${SETTINGS.saveInterval} seconds (1.5 minutes)`);
+
+  function g(x, m, s, a) { return a * Math.exp(-((x-m)**2)/(2*s*s)); }
+  function ecgNormal(p) { return 80 - g(p,0.2,0.03,8) + g(p,0.33,0.006,10) - g(p,0.35,0.003,85) + g(p,0.38,0.01,14) - g(p,0.6,0.05,18); }
+
+
+  function ecgVF(p) { return 80 + (Math.random()*40-20); }
+  function ecgVT(p) { return 80 - g(p%0.2,0.1,0.03,50) + g((p+0.05)%0.2,0.12,0.03,40); }
+  function ecgAsystole(p) { return 80; }
+  function ecgAF(p) {
+    let qrs = + g(p,0.33,0.006,10) - g(p,0.35,0.003,85) + g(p,0.38,0.01,14) - g(p,0.6,0.05,18);
+    let fib = 5 * Math.sin(50 * p) + 3 * Math.cos(120 * p) + 2 * Math.sin(200 * p);
+    return 80 + qrs + fib;
+  }
+  function ecgFlutter(p) {
+    const flutterRate = 300;
+    let phi = (p * flutterRate / HR) % 1;
+    let A = 8; let flutter;
+    if (phi < 0.8) { flutter = A - (2 * A) * (phi / 0.8); }
+    else { flutter = -A + (2 * A) * ((phi - 0.8) / 0.2); }
+    let qrs = g(p,0.33,0.006,10) - g(p,0.35,0.003,85) + g(p,0.38,0.01,14) - g(p,0.6,0.05,18);
+    return 80 + flutter + qrs;
+  }
+  function getEcgFunction() {
+    switch(currentECG) {
+      case 'vf': return ecgVF;
+      case 'vt': return ecgVT;
+      case 'asystole': return ecgAsystole;
+      case 'af': return ecgAF;
+      case 'flutter': return ecgFlutter;
+      default: return ecgNormal;
+    }
+  }
+  function plethWave(p) { return 70 - g(p,0.3,0.08,40) - g(p,0.45,0.02,10) + (100-SPO2); }
+  function capnoWave(p) {
+    const baseline = 35; const peak = ET;
+    if(p<0.15) return baseline + peak * Math.sin((p/0.15)*(Math.PI/2));
+    if(p<0.45) return baseline + peak;
+    if(p<0.6) return baseline + peak * Math.cos(((p-0.45)/0.15)*(Math.PI/2));
+    return baseline;
+  }
+  function respWave(p) {
+    const baseline = 60; const maxAmp = 45;
+    if (respMode === 'kussmaul') { return baseline - maxAmp * Math.sin(2 * Math.PI * p); }
+    else if (respMode === 'cheyne-stokes') {
+      const now = performance.now();
+      const envelope = 0.5 + 0.5 * Math.sin(2 * Math.PI * now / 30000);
+      if (envelope < 0.1) return baseline;
+      return baseline - maxAmp * envelope * Math.sin(2 * Math.PI * p);
+    } else { return baseline - 30 * Math.sin(2 * Math.PI * p); }
+  }
+
+  function ecgColor() {
+    if (currentECG === 'af') return "#ff5566";
+    if (currentECG === 'flutter') return "#d946ef";
+    if (currentECG !== 'normal') return "#ff5566";
+    if (HR > alarmLimits.hrMax) return "#ff5566";
+    if (HR < alarmLimits.hrMin) return "#fbbf24";
+    return "#5eead4";
+  }
+  function plethColor() {
+    if (SPO2 < 90) return "#ff5566";
+    if (SPO2 < alarmLimits.spo2Min) return "#fb923c";
+    return "#fbbf24";
+  }
+  function respColor() {
+    if (respMode === 'kussmaul') return "#ff5566";
+    if (respMode === 'cheyne-stokes') return "#d946ef";
+    if (RR > alarmLimits.rrMax || RR < alarmLimits.rrMin) return "#fb923c";
+    return "#e2e8f0";
+  }
+  function capnoColor() {
+    if (ET > alarmLimits.etMax || ET < alarmLimits.etMin) return "#ff5566";
+    return "#22d3ee";
+  }
+
+  const canvasIds = ["ecg","pleth","resp","capno"];
+  const canvases = {}, ctxs = {}, buffers = {};
+
+  function resizeCanvases() {
+    canvasIds.forEach(id => {
+      const c = document.getElementById(id);
+      if (!c) return;
+      const wrapper = c.parentElement;
+      const newW = wrapper.clientWidth;
+      const newH = (id === "ecg") ? 160 : 120;
+      if (c.width === newW && c.height === newH) return;
+      c.width = newW;
+      c.height = newH;
+      canvases[id] = c;
+      ctxs[id] = c.getContext("2d", { alpha: false });
+      if (!buffers[id]) buffers[id] = Array(c.width).fill(c.height/2);
+      else {
+        const b = buffers[id];
+        while (b.length < c.width) b.push(c.height/2);
+        while (b.length > c.width) b.shift();
+      }
+    });
+  }
+  window.addEventListener("resize", resizeCanvases);
+
+  const channelConfig = [
+    { id: "ecg",   fn: (p) => getEcgFunction()(p), cycle: () => 60000/Math.max(HR,1), paused: {paused:false}, color: ecgColor },
+    { id: "pleth", fn: plethWave, cycle: () => 60000/Math.max(HR,1), paused: {paused:false}, color: plethColor },
+    { id: "resp",  fn: respWave,  cycle: () => 60000/Math.max(RR,1), paused: {paused:false}, color: respColor },
+    { id: "capno", fn: capnoWave, cycle: () => 60000/Math.max(RR,1), paused: {paused:false}, color: capnoColor }
+  ];
+  const channelState = {};
+  // Drawing speed for all four waveform channels (hidden control only).
+  let waveSpeed = (() => {
+    const saved = parseFloat(localStorage.getItem('nursovolt_wave_speed'));
+    return (isFinite(saved) && saved >= 0.5 && saved <= 2) ? saved : 1;
+  })();
+
+  function drawChannel(cfg, now) {
+    const id = cfg.id;
+    const c = canvases[id];
+    const ctx = ctxs[id];
+    if (!c || !ctx) return;
+    if (!channelState[id]) channelState[id] = { t: 0, lastNow: now, acc: 0 };
+    const state = channelState[id];
+    const cycle = cfg.cycle();
+    if (!cfg.paused.paused) {
+      // Advance waveform time by real elapsed time in the original 8 ms
+      // sample steps. Previously one 8 ms step was taken per animation
+      // frame, so at 60 fps the drawn ECG ran at about half real speed
+      // while the beep timer ran in real time, and the two drifted apart.
+      const elapsed = Math.min(Math.max(now - state.lastNow, 0), 250);
+      state.acc += elapsed * waveSpeed;
+      const buf = buffers[id];
+      while (state.acc >= 8) {
+        const prevP = (state.t % cycle) / cycle;
+        const val = cfg.fn(prevP);
+        buf.push(val);
+        if (buf.length > c.width) buf.shift();
+        state.t += 8;
+        state.acc -= 8;
+        if (id === 'ecg') {
+          const key = currentECG + '/' + HR;
+          const newP = (state.t % cycle) / cycle;
+          if (key !== lastEcgBeepKey) {
+            lastEcgBeepKey = key; // rhythm/rate changed: re-sync, no spurious beep
+          } else {
+            const target = ecgBeepPhase();
+            const crossed = newP >= prevP
+              ? (prevP < target && target <= newP)
+              : (target > prevP || target <= newP);
+            if (crossed) playSyncedBeep();
+          }
+        }
+      }
+    } else {
+      state.acc = 0;
+    }
+    state.lastNow = now;
+    ctx.fillStyle = "#04060a";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.beginPath();
+    ctx.strokeStyle = cfg.color();
+    ctx.lineWidth = 2;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    const buf = buffers[id];
+    ctx.moveTo(0, buf[0]);
+    for (let i = 1; i < buf.length; i++) ctx.lineTo(i, buf[i]);
+    ctx.stroke();
+  }
+
+  function animationLoop(now) {
+    const ts = (typeof now === 'number') ? now : performance.now();
+    for (let i = 0; i < channelConfig.length; i++) drawChannel(channelConfig[i], ts);
+    requestAnimationFrame(animationLoop);
+  }
+
+  function updateClock() {
+    const now = new Date();
+    let timeStr;
+    if (SETTINGS.timeFormat === '12') {
+      timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+    } else {
+      timeStr = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    }
+    document.getElementById('liveClock').innerText = timeStr;
+  }
+  setInterval(updateClock, 1000);
+
+  document.getElementById('controlToggle').addEventListener('click', function() {
+    document.getElementById('controlPanel').classList.toggle('show');
+  });
+
+  document.getElementById("ecgFreezeBtn").onclick = () => {
+    const p = channelConfig[0].paused;
+    p.paused = !p.paused;
+    document.getElementById("ecgFreezeBtn").innerText = p.paused ? "Resume ECG" : "Freeze ECG";
+  };
+  document.getElementById("plethFreezeBtn").onclick = () => {
+    const p = channelConfig[1].paused;
+    p.paused = !p.paused;
+    document.getElementById("plethFreezeBtn").innerText = p.paused ? "Resume Pleth" : "Freeze Pleth";
+  };
+  document.getElementById("respFreezeBtn").onclick = () => {
+    const p = channelConfig[2].paused;
+    p.paused = !p.paused;
+    document.getElementById("respFreezeBtn").innerText = p.paused ? "Resume Resp" : "Freeze Resp";
+  };
+  document.getElementById("capnoFreezeBtn").onclick = () => {
+    const p = channelConfig[3].paused;
+    p.paused = !p.paused;
+    document.getElementById("capnoFreezeBtn").innerText = p.paused ? "Resume ETCO2" : "Freeze ETCO2";
+  };
+
+  document.getElementById('freezeAll').addEventListener('click', () => {
+    channelConfig.forEach(c => c.paused.paused = true);
+    document.getElementById("ecgFreezeBtn").innerText = "Resume ECG";
+    document.getElementById("plethFreezeBtn").innerText = "Resume Pleth";
+    document.getElementById("respFreezeBtn").innerText = "Resume RESP";
+    document.getElementById("capnoFreezeBtn").innerText = "Resume CAPNO";
+  });
+  document.getElementById('unfreezeAll').addEventListener('click', () => {
+    channelConfig.forEach(c => c.paused.paused = false);
+    document.getElementById("ecgFreezeBtn").innerText = "Freeze ECG";
+    document.getElementById("plethFreezeBtn").innerText = "Freeze Pleth";
+    document.getElementById("respFreezeBtn").innerText = "Freeze Resp";
+    document.getElementById("capnoFreezeBtn").innerText = "Freeze ETCO2";
+  });
+
+  document.getElementById('codeBlue').addEventListener('click', () => {
+    HR = 0; SPO2 = 70; RR = 0; ET = 0; BP_SYS = 0; BP_DIA = 0; TEMP = 35.0;
+    currentECG = 'asystole'; respMode = 'normal';
+    updateAlerts(); addEvent('CODE BLUE activated'); updateBeepInterval();
+  });
+
+  document.getElementById('resetNormalBtn').addEventListener('click', () => {
+    HR = 80; SPO2 = 98; RR = 16; ET = 35; BP_SYS = 120; BP_DIA = 80; TEMP = 37.0;
+    respMode = 'normal'; currentECG = 'normal';
+    updateAlerts(); addEvent('Reset to normal'); updateBeepInterval();
+  });
+
+
+  const ecgScenarios = {
+    normal: { HR:80, SPO2:98, RR:16, ET:35, BP_SYS:120, BP_DIA:80, TEMP:37.0, respMode:'normal' },
+    vf: { HR:160, SPO2:85, RR:28, ET:20, BP_SYS:70, BP_DIA:40, TEMP:36.5, respMode:'normal' },
+    vt: { HR:150, SPO2:92, RR:24, ET:30, BP_SYS:90, BP_DIA:60, TEMP:36.8, respMode:'normal' },
+    asystole: { HR:0, SPO2:70, RR:0, ET:0, BP_SYS:0, BP_DIA:0, TEMP:35.5, respMode:'normal' },
+    af: { HR:120, SPO2:96, RR:18, ET:35, BP_SYS:130, BP_DIA:85, TEMP:37.2, respMode:'normal' },
+    flutter: { HR:140, SPO2:97, RR:18, ET:33, BP_SYS:125, BP_DIA:82, TEMP:37.1, respMode:'normal' }
+  };
+  document.querySelectorAll('[data-ecg]').forEach(btn => {
+    btn.onclick = () => {
+      let s = btn.dataset.ecg;
+      currentECG = s;
+      if (ecgScenarios[s]) {
+        HR = ecgScenarios[s].HR; SPO2 = ecgScenarios[s].SPO2; RR = ecgScenarios[s].RR; ET = ecgScenarios[s].ET;
+        BP_SYS = ecgScenarios[s].BP_SYS; BP_DIA = ecgScenarios[s].BP_DIA; TEMP = ecgScenarios[s].TEMP;
+        respMode = ecgScenarios[s].respMode;
+      }
+      updateAlerts(); addEvent('ECG: '+s); updateBeepInterval();
+    };
+  });
+
+  document.getElementById('respNormalBtn').onclick = () => { respMode = 'normal'; RR = 16; ET = 35; updateAlerts(); addEvent('Resp: normal'); };
+  document.getElementById('respKussmaulBtn').onclick = () => { respMode = 'kussmaul'; RR = 30; ET = 25; updateAlerts(); addEvent('Resp: Kussmaul'); };
+  document.getElementById('respCheyneBtn').onclick = () => { respMode = 'cheyne-stokes'; RR = 16; ET = 35; updateAlerts(); addEvent('Resp: Cheyne-Stokes'); };
+
+  document.getElementById('bp-sys').addEventListener('input', e => { BP_SYS = +e.target.value; updateAlerts(); });
+  document.getElementById('bp-dia').addEventListener('input', e => { BP_DIA = +e.target.value; updateAlerts(); });
+  document.getElementById('temp').oninput = e => { TEMP = +e.target.value; updateAlerts(); };
+  document.getElementById('hr').oninput = e => { HR = +e.target.value; updateAlerts(); updateBeepInterval(); };
+  document.getElementById('sp').oninput = e => { SPO2 = +e.target.value; updateAlerts(); };
+  document.getElementById('rr').oninput = e => { RR = +e.target.value; updateAlerts(); };
+  document.getElementById('et').oninput = e => { ET = +e.target.value; updateAlerts(); };
+
+  document.getElementById('muteToggleBtn').addEventListener('click', toggleMute);
+  document.getElementById('beigeGlowBtn').addEventListener('click', toggleBeigeGlow);
+  document.getElementById('nightModeBtn').addEventListener('click', toggleNightMode);
+
+  // ==================== IMAGE FALLBACKS ====================
+  const headerPhotoImg = document.getElementById('headerPhotoImg');
+  const headerPhotoWrap = document.getElementById('headerPhotoWrap');
+  function applyHeaderFallback() { if (headerPhotoWrap) headerPhotoWrap.classList.add('fallback'); }
+  if (headerPhotoImg && headerPhotoWrap) {
+    headerPhotoImg.addEventListener('error', applyHeaderFallback);
+    if (headerPhotoImg.complete && headerPhotoImg.naturalHeight === 0) applyHeaderFallback();
+  }
+
+  const floatingPhotoImg = document.getElementById('floatingPhotoImg');
+  const photoClip = document.getElementById('photoClip');
+  function applyFloatingFallback() { if (photoClip) photoClip.classList.add('fallback'); }
+  if (floatingPhotoImg && photoClip) {
+    floatingPhotoImg.addEventListener('error', applyFloatingFallback);
+    if (floatingPhotoImg.complete && floatingPhotoImg.naturalHeight === 0) applyFloatingFallback();
+  }
+
+  // ==================== CHIME ====================
+  let chimeCtx = null;
+  function playChime(type) {
+    try {
+      if (!chimeCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        chimeCtx = new AC();
+      }
+      if (chimeCtx.state === 'suspended') chimeCtx.resume();
+      const now = chimeCtx.currentTime;
+      const notes = type === 'open' ? [523.25, 659.25, 783.99] : [783.99, 659.25, 523.25];
+      notes.forEach((freq, i) => {
+        const osc = chimeCtx.createOscillator();
+        const gain = chimeCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        osc.connect(gain);
+        gain.connect(chimeCtx.destination);
+        const start = now + i * 0.09;
+        const dur = 0.9;
+        gain.gain.setValueAtTime(0, start);
+        gain.gain.linearRampToValueAtTime(0.12, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.start(start); osc.stop(start + dur + 0.1);
+      });
+    } catch(e) {}
+  }
+
+  // ==================== VOICE GREETING ====================
+  let voiceUnlocked = false;
+  let voicePending = false;
+
+  function speak(text) {
+    try {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.92;
+      u.pitch = 0.85;
+      u.volume = 0.85;
+      u.lang = 'en-US';
+      const voices = window.speechSynthesis.getVoices();
+      const preferred = voices.find(v => /Google UK English Female|Samantha|Karen|Serena|Zira|Google US English/i.test(v.name))
+        || voices.find(v => v.lang && v.lang.startsWith('en'));
+      if (preferred) u.voice = preferred;
+      window.speechSynthesis.speak(u);
+    } catch(e) {}
+  }
+
+  function tryVoiceGreeting() {
+    if (!('speechSynthesis' in window)) return;
+    const greeting = `Welcome, ${SETTINGS.userName}`;
+    if (voiceUnlocked) {
+      speak(greeting);
+    } else {
+      voicePending = greeting;
+    }
+  }
+
+  document.addEventListener('click', function unlockVoiceOnce() {
+    voiceUnlocked = true;
+    try {
+      if ('speechSynthesis' in window) {
+        const prime = new SpeechSynthesisUtterance('');
+        prime.volume = 0;
+        window.speechSynthesis.speak(prime);
+      }
+    } catch(e) {}
+    if (voicePending) {
+      const msg = voicePending;
+      voicePending = false;
+      setTimeout(() => speak(msg), 300);
+    }
+  }, { once: false });
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+    window.speechSynthesis.getVoices();
+  }
+
+  // ==================== PARTICLES ====================
+  const particleCanvas = document.getElementById('fpParticles');
+  const pctx = particleCanvas ? particleCanvas.getContext('2d') : null;
+  let particles = [];
+  let particleRAF = null;
+
+  function resizeParticlesCanvas() {
+    if (!particleCanvas) return;
+    particleCanvas.width = window.innerWidth;
+    particleCanvas.height = window.innerHeight;
+  }
+
+  function spawnParticles(count) {
+    if (!particleCanvas || !pctx) return;
+    resizeParticlesCanvas();
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+    for (let i = 0; i < (count || 75); i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1.5 + Math.random() * 4.5;
+      particles.push({
+        x: cx, y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1,
+        decay: 0.012 + Math.random() * 0.015,
+        size: 0.8 + Math.random() * 2.5,
+        color: Math.random() > 0.4 ? '#e8cf8d' : (Math.random() > 0.5 ? '#c9a961' : '#fff8e0'),
+        gravity: 0.02 + Math.random() * 0.03
+      });
+    }
+    if (!particleRAF) particleRAF = requestAnimationFrame(animateParticles);
+  }
+
+  function animateParticles() {
+    if (!pctx || !particleCanvas) { particleRAF = null; return; }
+    pctx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+    particles = particles.filter(p => p.life > 0);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += p.gravity;
+      p.vx *= 0.985;
+      p.vy *= 0.985;
+      p.life -= p.decay;
+      pctx.globalAlpha = Math.max(0, p.life);
+      pctx.fillStyle = p.color;
+      pctx.shadowBlur = 12;
+      pctx.shadowColor = p.color;
+      pctx.beginPath();
+      pctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      pctx.fill();
+    });
+    pctx.globalAlpha = 1;
+    pctx.shadowBlur = 0;
+    if (particles.length > 0) particleRAF = requestAnimationFrame(animateParticles);
+    else { pctx.clearRect(0, 0, particleCanvas.width, particleCanvas.height); particleRAF = null; }
+  }
+
+  // ==================== DATA STREAM PANELS ====================
+  const streamLeft = document.getElementById('fpStreamLeft');
+  const streamRight = document.getElementById('fpStreamRight');
+  const sctxL = streamLeft ? streamLeft.getContext('2d') : null;
+  const sctxR = streamRight ? streamRight.getContext('2d') : null;
+
+  const medicalTokens = [
+    'HR', 'SpO2', 'ECG', 'RESP', 'ETCO2', 'BP', 'TEMP', 'MAP',
+    '80', '98', '120', '80', '16', '35', '37.0', '72', '96', '110',
+    'Normal', 'Sinus', 'Stable', 'Live', 'Monitor', 'Nursovolt',
+    'II', 'V1', 'V5', 'P', 'QRS', 'T', 'PR', 'QT',
+    'Vitals', 'Trend', 'Alarm', 'Alert', 'Clear', 'OK',
+    '2026', 'SNR', 'Amplitude', 'Filter', 'Auto', 'BPM'
+  ];
+
+  let streamColsL = [];
+  let streamColsR = [];
+  let streamRAF = null;
+
+  function initStreams() {
+    if (!streamLeft || !streamRight || !sctxL || !sctxR) return;
+    streamLeft.width = streamLeft.offsetWidth;
+    streamLeft.height = streamLeft.offsetHeight;
+    streamRight.width = streamRight.offsetWidth;
+    streamRight.height = streamRight.offsetHeight;
+    const colWidth = 22;
+    const colCountL = Math.floor(streamLeft.width / colWidth) || 1;
+    const colCountR = Math.floor(streamRight.width / colWidth) || 1;
+
+    streamColsL = [];
+    for (let i = 0; i < colCountL; i++) {
+      streamColsL.push({
+        x: i * colWidth + 4,
+        y: Math.random() * streamLeft.height,
+        speed: 0.7 + Math.random() * 1.6,
+        token: medicalTokens[Math.floor(Math.random() * medicalTokens.length)],
+        changeIn: 20 + Math.floor(Math.random() * 40)
+      });
+    }
+    streamColsR = [];
+    for (let i = 0; i < colCountR; i++) {
+      streamColsR.push({
+        x: i * colWidth + 4,
+        y: Math.random() * streamRight.height,
+        speed: 0.7 + Math.random() * 1.6,
+        token: medicalTokens[Math.floor(Math.random() * medicalTokens.length)],
+        changeIn: 20 + Math.floor(Math.random() * 40)
+      });
+    }
+  }
+
+  function drawStreams() {
+    if (!floatingPhoto.classList.contains('show') || !sctxL || !sctxR) {
+      streamRAF = null;
+      return;
+    }
+
+    sctxL.fillStyle = 'rgba(5,6,10,0.28)';
+    sctxL.fillRect(0, 0, streamLeft.width, streamLeft.height);
+    sctxL.font = '600 11px "JetBrains Mono", monospace';
+    sctxL.textAlign = 'center';
+
+    streamColsL.forEach(col => {
+      sctxL.fillStyle = 'rgba(232,207,141,0.85)';
+      sctxL.fillText(col.token, col.x, col.y);
+      sctxL.fillStyle = 'rgba(201,169,97,0.35)';
+      sctxL.fillText(col.token, col.x, col.y - 16);
+
+      col.y += col.speed;
+      col.changeIn--;
+      if (col.changeIn <= 0) {
+        col.token = medicalTokens[Math.floor(Math.random() * medicalTokens.length)];
+        col.changeIn = 20 + Math.floor(Math.random() * 40);
+      }
+      if (col.y > streamLeft.height + 10) {
+        col.y = -20;
+        col.token = medicalTokens[Math.floor(Math.random() * medicalTokens.length)];
+      }
+    });
+
+    sctxR.fillStyle = 'rgba(5,6,10,0.28)';
+    sctxR.fillRect(0, 0, streamRight.width, streamRight.height);
+    sctxR.font = '600 11px "JetBrains Mono", monospace';
+    sctxR.textAlign = 'center';
+
+    streamColsR.forEach(col => {
+      sctxR.fillStyle = 'rgba(232,207,141,0.85)';
+      sctxR.fillText(col.token, col.x, col.y);
+      sctxR.fillStyle = 'rgba(201,169,97,0.35)';
+      sctxR.fillText(col.token, col.x, col.y - 16);
+
+      col.y += col.speed;
+      col.changeIn--;
+      if (col.changeIn <= 0) {
+        col.token = medicalTokens[Math.floor(Math.random() * medicalTokens.length)];
+        col.changeIn = 20 + Math.floor(Math.random() * 40);
+      }
+      if (col.y > streamRight.height + 10) {
+        col.y = -20;
+        col.token = medicalTokens[Math.floor(Math.random() * medicalTokens.length)];
+      }
+    });
+
+    streamRAF = requestAnimationFrame(drawStreams);
+  }
+
+  // ==================== WAVEFORM UNDER PHOTO ====================
+  const waveformCanvas = document.getElementById('photoWaveform');
+  const wctx = waveformCanvas ? waveformCanvas.getContext('2d') : null;
+  let waveBuf = [];
+  let waveRAF = null;
+  let waveT = 0;
+
+  function initWaveBuf() {
+    if (!waveformCanvas) return;
+    waveBuf = new Array(waveformCanvas.width).fill(waveformCanvas.height / 2);
+  }
+  initWaveBuf();
+
+  function drawPhotoWave() {
+    if (!waveformCanvas || !wctx || !floatingPhoto.classList.contains('show')) {
+      waveRAF = null;
+      return;
+    }
+    const w = waveformCanvas.width;
+    const h = waveformCanvas.height;
+    const cycleMs = 60000 / Math.max(HR, 1);
+    const phase = (waveT % cycleMs) / cycleMs;
+    waveT += 8;
+
+    let val = h / 2;
+    if (phase < 0.15) val = h/2 - Math.sin(phase/0.15 * Math.PI) * 4;
+    else if (phase < 0.20) val = h/2 + 5;
+    else if (phase < 0.24) val = h/2 - 15;
+    else if (phase < 0.28) val = h/2 + 8;
+    else if (phase < 0.35) val = h/2;
+    else if (phase < 0.55) val = h/2 - Math.sin((phase-0.35)/0.20 * Math.PI) * 3;
+
+    waveBuf.push(val);
+    if (waveBuf.length > w) waveBuf.shift();
+
+    wctx.clearRect(0, 0, w, h);
+    wctx.strokeStyle = 'rgba(201,169,97,0.12)';
+    wctx.lineWidth = 1;
+    wctx.beginPath();
+    wctx.moveTo(0, h/2);
+    wctx.lineTo(w, h/2);
+    wctx.stroke();
+
+    wctx.beginPath();
+    wctx.strokeStyle = '#5eead4';
+    wctx.lineWidth = 1.6;
+    wctx.lineJoin = 'round';
+    wctx.lineCap = 'round';
+    wctx.shadowBlur = 8;
+    wctx.shadowColor = '#5eead4';
+    for (let i = 0; i < waveBuf.length; i++) {
+      if (i === 0) wctx.moveTo(i, waveBuf[i]);
+      else wctx.lineTo(i, waveBuf[i]);
+    }
+    wctx.stroke();
+    wctx.shadowBlur = 0;
+
+    waveRAF = requestAnimationFrame(drawPhotoWave);
+  }
+
+  // ==================== QR CODE ====================
+  const fpQrImg = document.getElementById('fpQrImg');
+  if (fpQrImg) {
+    const qrData = encodeURIComponent(`Nursovolt Monitor 2026 — ${SETTINGS.userName}`);
+    fpQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=2&fgcolor=c9a961&bgcolor=05060a&data=${qrData}`;
+  }
+
+  // ==================== KINETIC TYPOGRAPHY ====================
+  const sigLabel = document.getElementById('sigLabel');
+  const sigName = document.getElementById('sigName');
+  const KINETIC_WORD = 'DEVELOPER';
+
+  function buildKineticLabel() {
+    if (!sigLabel) return;
+    sigLabel.innerHTML = '';
+    for (let ch of KINETIC_WORD) {
+      const span = document.createElement('span');
+      span.className = 'kinetic-letter';
+      span.textContent = ch === ' ' ? '\u00A0' : ch;
+      sigLabel.appendChild(span);
+    }
+  }
+  buildKineticLabel();
+
+  function playKinetic() {
+    if (!sigLabel) return;
+    sigLabel.querySelectorAll('.kinetic-letter').forEach(l => l.classList.remove('show'));
+    if (sigName) sigName.classList.remove('show');
+
+    const letters = sigLabel.querySelectorAll('.kinetic-letter');
+    letters.forEach((l, i) => {
+      setTimeout(() => l.classList.add('show'), 400 + i * 55);
+    });
+
+    setTimeout(() => {
+      if (sigName) {
+        sigName.textContent = SETTINGS.userName;
+        sigName.classList.add('show');
+      }
+    }, 400 + letters.length * 55 + 150);
+  }
+
+  // ==================== FLOATING PHOTO LOGIC ====================
+  const nameSpan = document.getElementById('nameSpan');
+  const floatingPhoto = document.getElementById('floatingPhoto');
+  const fpBackdrop = document.getElementById('fpBackdrop');
+  const fpClose = document.getElementById('fpClose');
+  const pvHR = document.getElementById('pvHR');
+  const pvSPO2 = document.getElementById('pvSPO2');
+  const pvTemp = document.getElementById('pvTemp');
+
+  function updatePhotoVitals() {
+    if (pvHR) pvHR.textContent = HR;
+    if (pvSPO2) pvSPO2.textContent = SPO2 + '%';
+    if (pvTemp) pvTemp.textContent = TEMP.toFixed(1);
+  }
+
+  setInterval(() => {
+    if (floatingPhoto && floatingPhoto.classList.contains('show')) {
+      updatePhotoVitals();
+    }
+  }, 500);
+
+  function openFloatingPhoto() {
+    if (!floatingPhoto) return;
+    floatingPhoto.classList.add('show');
+    updatePhotoVitals();
+
+    playChime('open');
+    setTimeout(() => tryVoiceGreeting(), 250);
+    setTimeout(() => spawnParticles(75), 150);
+
+    setTimeout(() => {
+      initStreams();
+      if (!streamRAF) streamRAF = requestAnimationFrame(drawStreams);
+    }, 200);
+
+    waveT = 0;
+    if (!waveRAF) waveRAF = requestAnimationFrame(drawPhotoWave);
+
+    playKinetic();
+  }
+
+  function closeFloatingPhoto() {
+    if (!floatingPhoto) return;
+    floatingPhoto.classList.remove('show');
+    playChime('close');
+    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch(e) {}
+    if (waveRAF) { cancelAnimationFrame(waveRAF); waveRAF = null; }
+    if (streamRAF) { cancelAnimationFrame(streamRAF); streamRAF = null; }
+    setTimeout(() => {
+      if (pctx && particleCanvas) {
+        pctx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+      }
+    }, 800);
+  }
+
+  let clickTimer = null;
+  let clickCount = 0;
+
+  nameSpan.addEventListener('click', function(e) {
+    e.stopPropagation();
+    clickCount++;
+    if (clickCount === 1) {
+      // One click also opens/closes the hidden wave-speed panel. The
+      // original single-click effect below still runs after the existing
+      // 350 ms double-click window.
+      document.dispatchEvent(new CustomEvent('nursovolt:toggle-wave-speed'));
+      clickTimer = setTimeout(() => {
+        clickCount = 0;
+        if (nameSpan.classList.contains('explode')) return;
+        nameSpan.classList.add('explode');
+        setTimeout(() => { nameSpan.style.opacity = '0'; nameSpan.classList.remove('explode'); }, 900);
+        setTimeout(() => { nameSpan.style.opacity = '1'; }, 1400);
+        const msg = document.getElementById('welcomeMessage');
+        msg.classList.add('show');
+        setTimeout(() => msg.classList.remove('show'), 2000);
+      }, 350);
+    } else if (clickCount === 2) {
+      clearTimeout(clickTimer);
+      clickCount = 0;
+      // A double click keeps its original floating-photo function; undo
+      // the first click's panel toggle so the panel state is unchanged.
+      document.dispatchEvent(new CustomEvent('nursovolt:toggle-wave-speed'));
+      openFloatingPhoto();
+    }
+  });
+
+  if (fpBackdrop) fpBackdrop.addEventListener('click', closeFloatingPhoto);
+  if (fpClose) fpClose.addEventListener('click', closeFloatingPhoto);
+  if (photoClip) photoClip.addEventListener('click', closeFloatingPhoto);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && floatingPhoto && floatingPhoto.classList.contains('show')) {
+      closeFloatingPhoto();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (floatingPhoto && floatingPhoto.classList.contains('show')) {
+      resizeParticlesCanvas();
+      initStreams();
+    }
+  });
+
+  window.zoomWave = function(channel) {
+    let canvas = document.getElementById(channel);
+    if (canvas.requestFullscreen) canvas.requestFullscreen();
+    else if (canvas.webkitRequestFullscreen) canvas.webkitRequestFullscreen();
+    else if (canvas.msRequestFullscreen) canvas.msRequestFullscreen();
+  };
+
+  function updateSignalQuality() {
+    let rand = Math.random();
+    let qIdx = rand < 0.7 ? 0 : rand < 0.9 ? 1 : 2;
+    document.getElementById('ecg-quality').className = 'signal-quality ' + (qIdx===0?'good':qIdx===1?'medium':'poor');
+    ['pleth','resp','capno'].forEach(id => {
+      let r = Math.random();
+      let q = r < 0.7 ? 'good' : r < 0.9 ? 'medium' : 'poor';
+      document.getElementById(id+'-quality').className = 'signal-quality ' + q;
+    });
+  }
+  setInterval(updateSignalQuality, 5000);
+
+  setTimeout(() => {
+    resizeCanvases();
+    updateAlerts();
+    updateClock();
+    addEvent('System ready');
+    requestAnimationFrame(animationLoop);
+  }, 100);
+
+  // Sound on by itself as soon as the monitor opens: try immediately and
+  // again on load. Browsers may still block autoplay before any user
+  // gesture; in that case the first pointer/key interaction unlocks it
+  // silently. A rejected attempt never breaks the page.
+  if (SETTINGS.autoSound) {
+    enableAudio().catch(() => {});
+    window.addEventListener('load', () => { enableAudio().catch(() => {}); });
+    const unlockOnFirstInteraction = () => {
+      if (audioEnabled) { removeUnlockListeners(); return; }
+      enableAudio().then((ok) => { if (ok) removeUnlockListeners(); }).catch(() => {});
+    };
+    const removeUnlockListeners = () => {
+      document.removeEventListener('pointerdown', unlockOnFirstInteraction);
+      document.removeEventListener('touchstart', unlockOnFirstInteraction);
+      document.removeEventListener('keydown', unlockOnFirstInteraction);
+    };
+    document.addEventListener('pointerdown', unlockOnFirstInteraction);
+    document.addEventListener('touchstart', unlockOnFirstInteraction);
+    document.addEventListener('keydown', unlockOnFirstInteraction);
+  }
+
+  // Hidden wave-speed control: not shown to students. One click on the
+  // Nursovolt-Monitor2026 title opens/closes it; Alt+Shift+S also works.
+  (function hiddenWaveSpeedControl() {
+    const panel = document.getElementById('hiddenWaveSpeedPanel');
+    const range = document.getElementById('waveSpeedRange');
+    const value = document.getElementById('waveSpeedValue');
+    if (!panel || !range || !value) return;
+    const render = () => { range.value = waveSpeed; value.textContent = waveSpeed.toFixed(2) + 'x'; };
+    const apply = (v) => {
+      waveSpeed = Math.min(2, Math.max(0.5, v));
+      try { localStorage.setItem('nursovolt_wave_speed', String(waveSpeed)); } catch (e) {}
+      render();
+    };
+    render();
+    range.addEventListener('input', () => apply(parseFloat(range.value)));
+    document.getElementById('waveSpeedReset').addEventListener('click', () => apply(1));
+    document.getElementById('waveSpeedClose').addEventListener('click', () => { panel.hidden = true; });
+    const togglePanel = () => { panel.hidden = !panel.hidden; if (!panel.hidden) render(); };
+    document.addEventListener('keydown', (e) => {
+      if (e.altKey && e.shiftKey && (e.key === 'S' || e.key === 's')) {
+        e.preventDefault();
+        togglePanel();
+      }
+    });
+    document.addEventListener('nursovolt:toggle-wave-speed', togglePanel);
+  })();
+
+  document.getElementById('exportCSVBtn').addEventListener('click', () => {
+    const patientName = document.getElementById('patientName').value || 'Unknown';
+    const patientAge = document.getElementById('patientAge').value || 'Unknown';
+    const patientRoom = document.getElementById('patientRoom').value || 'Unknown';
+    const patientDiagnosis = document.getElementById('patientDiagnosis').value || 'Unknown';
+    const timestamp = new Date().toLocaleString();
+    const csvRows = [
+      ['Timestamp', timestamp], ['Patient', patientName], ['Age', patientAge],
+      ['Room', patientRoom], ['Diagnosis', patientDiagnosis],
+      ['HR', HR], ['SpO2', SPO2], ['RR', RR], ['ETCO2', ET],
+      ['BP_SYS', BP_SYS], ['BP_DIA', BP_DIA],
+      ['MAP', Math.round((2*BP_DIA + BP_SYS)/3)], ['TEMP', TEMP]
+    ];
+    const csvContent = csvRows.map(row => row.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `monitor_export_${Date.now()}.csv`;
+    link.click();
+    addEvent('CSV exported');
+  });
+
+  const modal = document.getElementById('alarmModal');
+  document.getElementById('setAlarmLimitsBtn').addEventListener('click', () => {
+    document.getElementById('limitHrMin').value = alarmLimits.hrMin;
+    document.getElementById('limitHrMax').value = alarmLimits.hrMax;
+    document.getElementById('limitSpo2Min').value = alarmLimits.spo2Min;
+    document.getElementById('limitSpo2Max').value = alarmLimits.spo2Max;
+    document.getElementById('limitRrMin').value = alarmLimits.rrMin;
+    document.getElementById('limitRrMax').value = alarmLimits.rrMax;
+    document.getElementById('limitEtMin').value = alarmLimits.etMin;
+    document.getElementById('limitEtMax').value = alarmLimits.etMax;
+    document.getElementById('limitSysMin').value = alarmLimits.sysMin;
+    document.getElementById('limitSysMax').value = alarmLimits.sysMax;
+    document.getElementById('limitDiaMin').value = alarmLimits.diaMin;
+    document.getElementById('limitDiaMax').value = alarmLimits.diaMax;
+    document.getElementById('limitTempMin').value = alarmLimits.tempMin;
+    document.getElementById('limitTempMax').value = alarmLimits.tempMax;
+    modal.style.display = 'flex';
+  });
+  document.getElementById('saveLimitsBtn').addEventListener('click', () => {
+    alarmLimits.hrMin = parseInt(document.getElementById('limitHrMin').value);
+    alarmLimits.hrMax = parseInt(document.getElementById('limitHrMax').value);
+    alarmLimits.spo2Min = parseInt(document.getElementById('limitSpo2Min').value);
+    alarmLimits.spo2Max = parseInt(document.getElementById('limitSpo2Max').value);
+    alarmLimits.rrMin = parseInt(document.getElementById('limitRrMin').value);
+    alarmLimits.rrMax = parseInt(document.getElementById('limitRrMax').value);
+    alarmLimits.etMin = parseInt(document.getElementById('limitEtMin').value);
+    alarmLimits.etMax = parseInt(document.getElementById('limitEtMax').value);
+    alarmLimits.sysMin = parseInt(document.getElementById('limitSysMin').value);
+    alarmLimits.sysMax = parseInt(document.getElementById('limitSysMax').value);
+    alarmLimits.diaMin = parseInt(document.getElementById('limitDiaMin').value);
+    alarmLimits.diaMax = parseInt(document.getElementById('limitDiaMax').value);
+    alarmLimits.tempMin = parseFloat(document.getElementById('limitTempMin').value);
+    alarmLimits.tempMax = parseFloat(document.getElementById('limitTempMax').value);
+    updateAlerts(); addEvent('Alarm limits updated'); modal.style.display = 'none';
+  });
+  document.getElementById('closeModalBtn').addEventListener('click', () => { modal.style.display = 'none'; });
+
+
+  function fadeAndNavigate(url) {
+    document.body.style.transition = 'opacity 0.4s ease';
+    document.body.style.opacity = '0';
+    setTimeout(() => {
+      window.location.href = url;
+    }, 420);
+  }
+
+  document.getElementById('openReportsBtn').addEventListener('click', () => {
+    fadeAndNavigate('reports.html');
+  });
+
+  document.getElementById('openAboutBtn').addEventListener('click', () => {
+    fadeAndNavigate('About.html');
+  });
+
+  document.getElementById('openLicenceBtn').addEventListener('click', () => {
+    fadeAndNavigate('licence.html');
+  });
+
+  document.getElementById('homeBtn').addEventListener('click', () => {
+    if (confirm('Return to the home page? Any unsaved data will be lost.')) {
+      fadeAndNavigate('index.html');
+    }
+  });
+
+  console.log('=== NURSOVOLT V1 READY (Auto-save every 90s) ===');
+})();
+</script>
+<!-- Nursovolt (c) 2026 Nour Elkohoky. Licensed copy: NV-COPY-2026-CA48-4607-2A48. See LICENSE. -->
+</body>
+</html>

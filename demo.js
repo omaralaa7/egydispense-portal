@@ -19,6 +19,7 @@ function fresh() {
 }
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch { /* private window */ }
 if (!S || !S.exams) S = fresh();
+const NURSE = window.DEMO_ROLE === 'student' && window.DEMO_COLLEGE === 'Faculty of Nursing'; if (NURSE) D.me = D.nurse;
 S.role = window.DEMO_ROLE;  // from the account that signed in, never from what was saved
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* private window */ } };
 const exam = id => S.exams.find(e => e.id === +id), attempt = id => S.attempts.find(a => a.id === +id);
@@ -114,7 +115,7 @@ const byCollege = list => Object.entries(list.reduce((all, c) => { (all[c.facult
 const people = (list, who) => new Set(list.flatMap(c => c[who])).size;
 function courses() {
   const doc = S.role === 'doctor', mine = S.courses.filter(c => doc ? teaches(c) : c.students.includes(D.me));
-  return `<h1>My courses</h1>${doc ? '<p class="lead">Every course you teach, in one place. Open one to publish to its students.</p>' : todo()}
+  return `<h1>My courses</h1>${doc ? '<p class="lead">Every course you teach, in one place. Open one to publish to its students.</p>' : `${NURSE && usesMonitor() ? monitorCard() : ''}${todo()}`}
   ${byCollege(mine).map(([college, list], i, all) => `${all.length > 1 ? `<h2 class="college">${esc(college)}</h2>` : ''}<div class="tiles">${list.map(c => `<a class="tile" href="#/course/${c.id}"><span class="code">${esc(c.code)}</span><b>${esc(c.title)}</b><small>${esc(c.faculty)}</small><small class="muted">${doc ? `${c.students.length} students · ${c.groups.length ? c.groups.length + ' groups · ' : ''}` : ''}${activities().filter(e => e.course === c.id && seen(e) && isOpen(e)).length} open now</small></a>`).join('')}</div>`).join('')}`;
 }
 
@@ -195,9 +196,17 @@ function assign(c) {
   return `${crumb('#/admin', 'Admin')}<h1><span class="code">${esc(c.code)}</span> ${esc(c.title)}</h1><p class="lead">Tick who teaches this course and who studies it. For many people at once, <a href="#/admin">upload an Excel file</a>.</p><form id="assign-form"><input type="hidden" name="course" value="${c.id}"><div class="grid2">${list('staff', S.staff, c.staff)}${list('students', S.students.filter(myStudent), c.students)}</div><button class="btn primary big">Save</button></form>`;
 }
 
+// Nursovolt, made by Noureldin Elkohoky, who owns it. demo/monitor/ is Noureldin's own version without the phone number and photo: never edit it here, new versions come from Noureldin.
+const usesMonitor = () => S.courses.some(c => c.id === D.monitor && (teaches(c) || (S.role === 'student' && c.students.includes(D.me))));
+const TRIAL = 'Trial version: the rhythms, numbers and alarms are still being reviewed. For practice only.';
+const monitorCard = () => `<section class="card monitor-card" id="monitor-card"><div><h2>Patient monitor <span class="pill warn">Trial</span></h2><p>Nursovolt: a bedside monitor with ECG, SpO2, breathing, ETCO2, blood pressure, temperature and alarms.</p><p class="muted">${TRIAL}</p><small>Developed by <b>Noureldin Elkohoky</b></small></div><a class="btn primary" href="#/monitor">Open the monitor</a></section>`;
+const monitorPage = () => `${crumb('#/course/' + D.monitor, course(D.monitor).code)}<div class="head-row"><h1>Patient monitor <span class="pill warn">Trial</span></h1><a class="btn" href="monitor/index.html" target="_blank" rel="noopener">Open in a new tab</a></div><p class="muted">${TRIAL} Don't type real patient data.</p>
+  <iframe class="monitor" src="monitor/index.html" title="Nursovolt patient monitor" sandbox="allow-scripts allow-same-origin allow-modals allow-downloads" allow="autoplay; fullscreen"></iframe><p class="muted">Nursovolt is developed and owned by <b>Noureldin Elkohoky</b>.</p>`;
+
 function coursePage(c) {
   const doc = S.role === 'doctor', list = activities().filter(e => e.course === c.id && seen(e)), people = c.students.map(student);
   return `${crumb('#/courses', 'My courses')}<h1><span class="code">${esc(c.code)}</span> ${esc(c.title)}</h1><p class="muted">${esc(c.faculty)}</p>
+  ${c.id === D.monitor ? monitorCard() : ''}
   ${doc && c.groups.length ? `<details class="card" id="groups"><summary>Groups (${c.groups.length})</summary>${c.groups.map(g => `<h3>${esc(g.name)} · ${g.members.length} students</h3><p class="muted">${g.members.map(i => esc(student(i).name)).join(', ')}</p>`).join('')}</details>` : ''}
   ${doc ? `<details class="card"><summary>${people.length} students</summary><ul>${people.map(s => `<li><a href="#/student/${s.id}">${esc(s.name)}</a> <small class="muted">${s.no}</small></li>`).join('')}</ul></details>` : ''}
   <section class="card"><div class="head-row"><h2>Training, assignments and exams</h2>${doc ? `<span class="row"><a class="btn" href="#/grades/${c.id}" id="gradebook">Gradebook</a><a class="btn primary" href="#/new/${c.id}" id="new-exam">+ New activity</a></span>` : ''}</div>
@@ -375,9 +384,10 @@ function frame(taking) {
       <div class="who"><span>${doc ? 'Dr. Demo' : S.role === 'admin' ? (MINE ? MINE.replace('Faculty of ', '') + ' office' : 'IT Office') : esc(student(D.me).name)} <small class="role role-${doc ? 'instructor' : S.role}">${MINE ? 'admin' : ROLE[S.role]}</small></span><button class="switch" data-act="out">Log out</button></div></header>`)
     + (taking ? '' : `<div class="demo-note">Demo with invented students.<button class="link" data-act="reset">Start over</button></div>`);
   const page = location.hash.split('/')[1], item = ([to, icon, text]) => `<a href="#/${to}" ${page === to ? 'aria-current="page"' : ''}><i>${icon}</i>${text}</a>`;
-  side.hidden = !!taking; moving.hidden = !!taking || S.role !== 'student';
+  side.hidden = !!taking; moving.hidden = !!taking || S.role !== 'student' || NURSE;  // the bar counts pharmacy cases
   side.innerHTML = { student: [['home', '🏠', 'Home'], ['sim', '🩺', 'Clinical Simulation'], ['courses', '🎓', 'My courses'], ['study', '📖', 'Study &amp; Review'], ['progress', '📈', 'My Progress'], ['about', 'ℹ️', 'About']],
-    doctor: [['courses', '🎓', 'My courses'], ['cases', '🗂️', 'Case library'], ['study', '📖', 'Study &amp; Review'], ['about', 'ℹ️', 'About']], admin: [['admin', '🛠️', 'Admin'], ['study', '📖', 'Study &amp; Review'], ['about', 'ℹ️', 'About']] }[S.role].map(item).join('');
+    doctor: [['courses', '🎓', 'My courses'], ['cases', '🗂️', 'Case library'], ['study', '📖', 'Study &amp; Review'], ['about', 'ℹ️', 'About']], admin: [['admin', '🛠️', 'Admin'], ['study', '📖', 'Study &amp; Review'], ['about', 'ℹ️', 'About']] }[S.role].filter(([to]) => !NURSE || !['home', 'sim', 'study', 'progress'].includes(to)).map(item).join('');  // no nursing cases yet
+  if (NURSE && usesMonitor()) side.firstElementChild.insertAdjacentHTML('afterend', item(['monitor', '🫀', 'Patient monitor']));
 }
 
 function draw() {
@@ -390,8 +400,9 @@ function draw() {
     (meds ? getJson('medicines.bin').then(m => { MEDS = m; }) : need(wants)).then(() => { if (location.hash === at) { if (missing(wants)) location.hash = '#/'; else draw(); } }).catch(() => { app.innerHTML = '<div class="flash flash-error">This did not load. Check your connection, then refresh the page.</div>'; }); return; }
   if (page === 'study') html = !doc && S.attempts.some(x => x.student === D.me && !x.end && exam(x.exam).kind === 'exam') ? '<div class="card"><p>Study &amp; Review is closed until you finish your exam.</p></div>' : study(id);
   else if (page === 'about') html = D.about;
+  else if (page === 'monitor' && usesMonitor()) html = monitorPage();
   else if (S.role === 'student' && page === 'progress') html = progress();
-  else if (S.role === 'student' && (!page || page === 'home')) html = studentHome();
+  else if (S.role === 'student' && !NURSE && (!page || page === 'home')) html = studentHome();
   else if (S.role === 'admin') html = page === 'assign' && course(id) && runs(course(id)) ? assign(course(id)) : admin();
   else if (page === 'exam' && e && seen(e)) html = doc ? dashboard(e) : startPage(e);
   else if (page === 'take' && a && !doc && a.student === D.me) { html = take(a); if (!html) return; taking = a; }
